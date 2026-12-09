@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KernelSUStyleUIKit"
+rootProject.name = "NTE"
 include(":app")

@@ -26,7 +26,7 @@ apksign {
 }
 
 android {
-    namespace = "com.example.kernelsustyleuikit"
+    namespace = "com.mingyan1.ntemodmanager"
     val isPrBuild = project.findProperty("IS_PR_BUILD")?.toString()?.toBoolean() ?: false
 
     buildTypes {
@@ -68,7 +68,7 @@ android {
     buildToolsVersion = androidBuildToolsVersion
 
     defaultConfig {
-        applicationId = "com.example.kernelsustyleuikit"
+        applicationId = "com.mingyan1.ntemodmanager"
         minSdk = androidMinSdkVersion
         targetSdk = androidTargetSdkVersion
         versionCode = managerVersionCode
@@ -97,7 +97,7 @@ androidComponents {
 
 base {
     archivesName.set(
-        "KernelSUStyleUIKit_v${managerVersionName}_${managerVersionCode}"
+        "NTE_v${managerVersionName}_${managerVersionCode}"
     )
 }
 

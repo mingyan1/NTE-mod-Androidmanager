@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">KernelSU Style UI Kit</string>
+    <string name="app_name" translatable="false">NTE 模组管理器</string>
     <string name="home_learn_more_url" translatable="false">https://github.com/chenaizhang/KernelSU-Style-UI-Kit</string>
     <string name="home_sample_notification">这是一条示例通知</string>
     <string name="home_device_model">设备型号</string>
