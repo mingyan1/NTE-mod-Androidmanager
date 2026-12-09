@@ -48,13 +48,13 @@ class TemplateConfigurationTest {
     @Test
     fun uiTextUsesTheSelectedLanguageAndEnglishFallback() {
         val ids = listOf(
-            R.string.home_sample_notification,
+            R.string.home_device_model,
             R.string.search,
             R.string.clear_search,
             R.string.markdown_commit_suggestion,
         )
         // 本应用只提供简体中文文案，任何系统语言都回落到同一套字符串。
-        val chinese = listOf("这是一条示例通知", "搜索", "清除搜索内容", "提交")
+        val chinese = listOf("设备型号", "搜索", "清除搜索内容", "提交")
         val cases = mapOf(
             "en-US" to chinese,
             "zh-CN" to chinese,

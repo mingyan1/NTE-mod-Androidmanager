@@ -131,6 +131,9 @@ dependencies {
 
     implementation(libs.hiddenapibypass)
 
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons)
     implementation(libs.miuix.nav)

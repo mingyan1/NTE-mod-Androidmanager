@@ -1,6 +1,8 @@
 package com.mingyan1.ntemodmanager.ui.screen.modules
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,12 +32,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedColumn
-import com.mingyan1.ntemodmanager.ui.component.material.SegmentedSwitchItem
+import com.mingyan1.ntemodmanager.ui.component.material.SegmentedListItem
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
 
 @Composable
 fun ModulesPagerMaterial(
-    uiState: ModulesUiState,
-    actions: ModulesScreenActions,
+    uiState: ServiceUiState,
+    onOpenAuth: () -> Unit,
+    onRefresh: () -> Unit,
     bottomInnerPadding: Dp,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
@@ -63,21 +67,19 @@ fun ModulesPagerMaterial(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (uiState.modules.isEmpty()) {
-                ModulesEmptyStateMaterial()
+                ModulesEmptyStateMaterial(uiState.serviceRunning, onOpenAuth)
             } else {
                 SegmentedColumn(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     content = buildList {
-                        uiState.modules.forEach { module ->
+                        uiState.modules.forEach { name ->
                             add {
-                                SegmentedSwitchItem(
-                                    icon = Icons.Rounded.Extension,
-                                    title = module.name,
-                                    summary = module.description,
-                                    checked = module.enabled,
-                                    onCheckedChange = { checked ->
-                                        actions.onToggleModule(module.id, checked)
-                                    }
+                                SegmentedListItem(
+                                    onClick = { },
+                                    headlineContent = { Text(name) },
+                                    leadingContent = {
+                                        Icon(Icons.Rounded.Extension, contentDescription = null)
+                                    },
                                 )
                             }
                         }
@@ -91,11 +93,14 @@ fun ModulesPagerMaterial(
 }
 
 @Composable
-private fun ModulesEmptyStateMaterial() {
+private fun ModulesEmptyStateMaterial(
+    authorized: Boolean,
+    onOpenAuth: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 96.dp),
+            .padding(top = 96.dp, start = 24.dp, end = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -105,14 +110,20 @@ private fun ModulesEmptyStateMaterial() {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(R.string.modules_empty),
+            text = stringResource(
+                if (authorized) R.string.modules_empty else R.string.modules_empty_unauthorized
+            ),
             modifier = Modifier.padding(top = 12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = stringResource(R.string.modules_empty_summary),
-            modifier = Modifier.padding(top = 4.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!authorized) {
+            Row(modifier = Modifier.padding(top = 8.dp)) {
+                Text(
+                    text = stringResource(R.string.modules_open_auth),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(onClick = onOpenAuth),
+                )
+            }
+        }
     }
 }

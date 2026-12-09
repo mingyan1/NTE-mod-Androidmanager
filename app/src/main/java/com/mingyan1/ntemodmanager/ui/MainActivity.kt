@@ -255,7 +255,7 @@ fun MainScreen(
                     val isCurrentPage = page == settledPage
                     when (page) {
                         0 -> if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
-                        1 -> if (isCurrentPage || contentReady) ModulesPager(bottomInnerPadding)
+                        1 -> if (isCurrentPage || contentReady) ModulesPager(navController, bottomInnerPadding)
                         2 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
                     }
                 }

@@ -3,19 +3,15 @@ package com.mingyan1.ntemodmanager.ui.screen.permission
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -28,6 +24,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,28 +45,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.permission.PermissionManager
-import com.mingyan1.ntemodmanager.permission.PermissionState
 import com.mingyan1.ntemodmanager.ui.LocalUiMode
 import com.mingyan1.ntemodmanager.ui.UiMode
 import com.mingyan1.ntemodmanager.ui.navigation3.LocalNavigator
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
 import com.mingyan1.ntemodmanager.ui.util.BlurredBar
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -89,7 +85,11 @@ fun PermissionScreen() {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val manager = remember(context) { PermissionManager(context) }
-    val state by manager.state.collectAsStateWithLifecycle()
+    val permissionState by manager.state.collectAsStateWithLifecycle()
+
+    val serviceViewModel = viewModel<ServiceViewModel>()
+    val serviceState by serviceViewModel.uiState.collectAsStateWithLifecycle()
+
     val settingsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { manager.refresh() }
@@ -99,10 +99,13 @@ fun PermissionScreen() {
 
     LifecycleResumeEffect(manager) {
         manager.refresh()
+        serviceViewModel.refresh()
         onPauseOrDispose { }
     }
 
-    val actions = PermissionActions(
+    val actions = AuthActions(
+        onRoot = serviceViewModel::checkRoot,
+        onShizuku = serviceViewModel::requestShizukuPermission,
         onStorage = { settingsLauncher.launch(manager.storageSettingsIntent()) },
         onNotification = {
             manager.notificationRuntimePermission()?.let(permissionLauncher::launch)
@@ -112,165 +115,173 @@ fun PermissionScreen() {
     val onBack = dropUnlessResumed { navigator.pop() }
 
     when (LocalUiMode.current) {
-        UiMode.Miuix -> PermissionScreenMiuix(state, actions, onBack)
-        UiMode.Material -> PermissionScreenMaterial(state, actions, onBack)
+        UiMode.Miuix -> AuthScreenMiuix(permissionState.storage, permissionState.notification, serviceState, actions, onBack)
+        UiMode.Material -> AuthScreenMaterial(permissionState.storage, permissionState.notification, serviceState, actions, onBack)
     }
 }
 
-private data class PermissionActions(
+private data class AuthActions(
+    val onRoot: () -> Unit,
+    val onShizuku: () -> Unit,
     val onStorage: () -> Unit,
     val onNotification: () -> Unit,
 )
 
 @Composable
-private fun PermissionScreenMiuix(
-    state: PermissionState,
-    actions: PermissionActions,
+private fun AuthScreenMiuix(
+    storage: Boolean,
+    notification: Boolean,
+    service: ServiceUiState,
+    actions: AuthActions,
     onBack: () -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
-    val barColor = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
+    val enableBlur = LocalEnableBlur.current
+    val blurBackdrop = rememberBlurBackdrop(enableBlur)
+    val barColor = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
+
     MiuixScaffold(
         topBar = {
-            BlurredBar(backdrop) {
+            BlurredBar(blurBackdrop) {
                 MiuixTopAppBar(
-                    color = barColor,
                     title = stringResource(R.string.permission_section),
+                    color = barColor,
+                    scrollBehavior = scrollBehavior,
                     navigationIcon = {
                         MiuixIconButton(onClick = onBack) {
-                            val layoutDirection = LocalLayoutDirection.current
                             MiuixIcon(
                                 imageVector = MiuixIcons.Back,
                                 contentDescription = null,
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
                     },
-                    scrollBehavior = scrollBehavior,
                 )
             }
         },
         popupHost = { },
-        contentWindowInsets =
-            WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
-        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .padding(horizontal = 12.dp),
-                contentPadding = innerPadding,
-                overscrollEffect = null,
-            ) {
-                item { Spacer(Modifier.height(8.dp)) }
-                item {
-                    MiuixCard(modifier = Modifier.fillMaxWidth()) {
-                        BasicComponent(
-                            title = if (state.requiredGranted) {
-                                stringResource(R.string.permission_status_ready_title)
-                            } else {
-                                stringResource(R.string.permission_status_missing_title)
-                            },
-                            summary = if (state.requiredGranted) {
-                                stringResource(R.string.permission_ready)
-                            } else {
-                                stringResource(R.string.permission_missing)
-                            },
-                            endActions = {
-                                MiuixIcon(
-                                    imageVector =
-                                        if (state.requiredGranted) Icons.Default.CheckCircle
-                                        else Icons.Default.ErrorOutline,
-                                    tint =
-                                        if (state.requiredGranted) MiuixTheme.colorScheme.primary
-                                        else MiuixTheme.colorScheme.error,
-                                    contentDescription = null,
-                                )
-                            },
-                        )
-                    }
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .padding(horizontal = 12.dp),
+            contentPadding = innerPadding,
+            overscrollEffect = null,
+        ) {
+            item {
+                MiuixCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                    val ready = service.serviceRunning
+                    BasicComponent(
+                        title = stringResource(
+                            if (ready) R.string.permission_status_ready_title else R.string.permission_status_missing_title
+                        ),
+                        summary = stringResource(
+                            if (ready) R.string.service_started else R.string.service_not_started
+                        ),
+                        startAction = {
+                            MiuixIcon(
+                                imageVector = if (ready) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                                contentDescription = null,
+                                tint = if (ready) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error,
+                            )
+                        },
+                    )
                 }
-                item {
-                    MiuixCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                    ) {
-                        PermissionRowMiuix(
-                            stringResource(R.string.permission_storage),
-                            state.storage,
-                            true,
-                            Icons.Default.Folder,
-                            actions.onStorage,
-                        )
-                        PermissionRowMiuix(
-                            stringResource(R.string.permission_notification),
-                            state.notification,
-                            true,
-                            Icons.Default.Notifications,
-                            actions.onNotification,
-                        )
-                    }
+            }
+            item {
+                MiuixCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                    ArrowPreference(
+                        title = stringResource(R.string.auth_root),
+                        summary = rootSummary(service),
+                        startAction = {
+                            MiuixIcon(Icons.Default.Security, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        },
+                        endActions = {
+                            MiuixText(
+                                text = grantText(service.rootGranted),
+                                color = if (service.rootGranted) MiuixTheme.colorScheme.primary
+                                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        },
+                        onClick = actions.onRoot,
+                        holdDownState = false,
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.auth_shizuku),
+                        summary = shizukuSummary(service),
+                        startAction = {
+                            MiuixIcon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        },
+                        endActions = {
+                            MiuixText(
+                                text = grantText(service.shizukuGranted),
+                                color = if (service.shizukuGranted) MiuixTheme.colorScheme.primary
+                                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        },
+                        onClick = actions.onShizuku,
+                        holdDownState = false,
+                    )
                 }
-                item { Spacer(Modifier.height(24.dp)) }
+            }
+            item {
+                MiuixCard(modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth()) {
+                    AuthRowMiuix(
+                        title = stringResource(R.string.permission_storage),
+                        granted = storage,
+                        icon = Icons.Default.Folder,
+                        onClick = actions.onStorage,
+                    )
+                    AuthRowMiuix(
+                        title = stringResource(R.string.permission_notification),
+                        granted = notification,
+                        icon = Icons.Default.Notifications,
+                        onClick = actions.onNotification,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PermissionRowMiuix(
+private fun AuthRowMiuix(
     title: String,
     granted: Boolean,
-    required: Boolean,
     icon: ImageVector,
     onClick: () -> Unit,
 ) {
+    val grantText = stringResource(if (granted) R.string.permission_granted else R.string.permission_grant_action)
     ArrowPreference(
         title = title,
-        summary = when {
-            granted -> stringResource(R.string.permission_granted)
-            required -> stringResource(R.string.permission_required)
-            else -> stringResource(R.string.permission_optional)
-        },
+        summary = stringResource(if (granted) R.string.permission_granted else R.string.auth_not_granted),
         startAction = {
-            MiuixIcon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.padding(end = 8.dp),
-            )
+            MiuixIcon(icon, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
         },
         endActions = {
             MiuixText(
-                text =
-                    if (granted) {
-                        stringResource(R.string.permission_granted)
-                    } else {
-                        stringResource(R.string.permission_grant_action)
-                    },
-                color =
-                    if (granted) MiuixTheme.colorScheme.primary
-                    else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                text = grantText,
+                color = if (granted) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontWeight = FontWeight.Medium,
             )
         },
         onClick = onClick,
         holdDownState = false,
-        enabled = true,
     )
 }
 
 @Composable
-private fun PermissionScreenMaterial(
-    state: PermissionState,
-    actions: PermissionActions,
+private fun AuthScreenMaterial(
+    storage: Boolean,
+    notification: Boolean,
+    service: ServiceUiState,
+    actions: AuthActions,
     onBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
@@ -308,32 +319,23 @@ private fun PermissionScreenMaterial(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor =
-                            if (state.requiredGranted) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.errorContainer
+                        containerColor = if (service.serviceRunning) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.errorContainer
                     ),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text =
-                                if (state.requiredGranted) {
-                                    stringResource(R.string.permission_status_ready_title)
-                                } else {
-                                    stringResource(R.string.permission_status_missing_title)
-                                },
+                            text = stringResource(
+                                if (service.serviceRunning) R.string.permission_status_ready_title
+                                else R.string.permission_status_missing_title
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text =
-                                if (state.requiredGranted) {
-                                    stringResource(R.string.permission_ready)
-                                } else {
-                                    stringResource(R.string.permission_missing)
-                                },
+                            text = stringResource(
+                                if (service.serviceRunning) R.string.service_started else R.string.service_not_started
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -341,20 +343,37 @@ private fun PermissionScreenMaterial(
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        AuthRowMaterial(
+                            title = stringResource(R.string.auth_root),
+                            summary = rootSummary(service),
+                            granted = service.rootGranted,
+                            icon = Icons.Default.Security,
+                            onClick = actions.onRoot,
+                        )
+                        AuthRowMaterial(
+                            title = stringResource(R.string.auth_shizuku),
+                            summary = shizukuSummary(service),
+                            granted = service.shizukuGranted,
+                            icon = Icons.Default.Tune,
+                            onClick = actions.onShizuku,
+                        )
+                    }
+                }
+            }
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         PermissionRowMaterial(
                             stringResource(R.string.permission_storage),
-                            state.storage,
+                            storage,
                             true,
                             Icons.Default.Folder,
                             actions.onStorage,
                         )
                         PermissionRowMaterial(
                             stringResource(R.string.permission_notification),
-                            state.notification,
+                            notification,
                             true,
                             Icons.Default.Notifications,
                             actions.onNotification,
@@ -365,6 +384,59 @@ private fun PermissionScreenMaterial(
         }
     }
 }
+
+@Composable
+private fun AuthRowMaterial(
+    title: String,
+    summary: String,
+    granted: Boolean,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (granted) {
+            AssistChip(
+                onClick = { },
+                label = { Text(stringResource(R.string.permission_granted)) },
+                leadingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
+            )
+        } else {
+            OutlinedButton(onClick = onClick) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                Text(stringResource(R.string.permission_grant_action))
+            }
+        }
+    }
+}
+
+@Composable
+private fun rootSummary(service: ServiceUiState): String = stringResource(
+    if (service.rootGranted) R.string.permission_granted else R.string.auth_not_granted
+)
+
+@Composable
+private fun shizukuSummary(service: ServiceUiState): String = when {
+    service.shizukuGranted -> stringResource(R.string.permission_granted)
+    !service.shizukuInstalled -> stringResource(R.string.auth_shizuku_missing)
+    else -> stringResource(R.string.auth_not_granted)
+}
+
+@Composable
+private fun grantText(granted: Boolean): String =
+    stringResource(if (granted) R.string.permission_granted else R.string.permission_grant_action)
 
 @Composable
 private fun PermissionRowMaterial(
@@ -383,11 +455,7 @@ private fun PermissionRowMaterial(
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = when {
-                    granted -> stringResource(R.string.permission_granted)
-                    required -> stringResource(R.string.permission_required)
-                    else -> stringResource(R.string.permission_optional)
-                },
+                text = stringResource(if (granted) R.string.permission_granted else R.string.auth_not_granted),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -396,9 +464,7 @@ private fun PermissionRowMaterial(
             AssistChip(
                 onClick = { },
                 label = { Text(stringResource(R.string.permission_granted)) },
-                leadingIcon = {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null)
-                },
+                leadingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
             )
         } else {
             OutlinedButton(onClick = onClick) {

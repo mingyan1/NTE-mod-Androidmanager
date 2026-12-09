@@ -55,6 +55,11 @@ import com.mingyan1.ntemodmanager.ui.component.material.TonalCard
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedColumn
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedListItem
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
+import androidx.compose.runtime.getValue
 @Composable
 fun HomePagerMaterial(
     state: HomeUiState,
@@ -68,6 +73,9 @@ fun HomePagerMaterial(
         topBar = { TopBar(scrollBehavior = scrollBehavior) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ) { innerPadding ->
+        val serviceViewModel = viewModel<ServiceViewModel>()
+        val serviceState by serviceViewModel.uiState.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { serviceViewModel.refresh() }
         Column(
             modifier = Modifier
                 .padding(innerPadding)
@@ -80,7 +88,7 @@ fun HomePagerMaterial(
             if (state.checkUpdateEnabled) {
                 UpdateCard(state, actions)
             }
-            WarningCard(stringResource(R.string.home_sample_notification))
+            ServiceStatusCard(serviceState.serviceRunning)
             PermissionCard(permissionState, state.systemInfo.appVersion, actions.onPermissionsClick)
             InfoCard(systemInfo = state.systemInfo)
             LearnMoreCard(onOpenUrl = actions.onOpenUrl)
@@ -252,4 +260,30 @@ private fun InfoCard(systemInfo: SystemInfo) {
         { InfoCardItem(Icons.Filled.Smartphone, stringResource(R.string.home_device_model), systemInfo.deviceModel) },
         { InfoCardItem(Icons.Filled.Android, stringResource(R.string.home_android_version), systemInfo.androidVersion) },
     ))
+}
+
+@Composable
+private fun ServiceStatusCard(running: Boolean) {
+    val background = if (running) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
+    val foreground = if (running) Color(0xFF1B7F3B) else Color(0xFFF72727)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = background,
+        contentColor = foreground,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    if (running) R.string.service_started else R.string.service_not_started
+                ),
+                color = foreground,
+            )
+        }
+    }
 }
