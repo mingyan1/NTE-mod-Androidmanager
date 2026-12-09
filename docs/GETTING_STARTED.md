@@ -79,8 +79,6 @@ The default UI style is configured in `ui/UiMode.kt`; theme preferences are conf
 
 Review the permission examples and [AndroidManifest.xml](../app/src/main/AndroidManifest.xml). Keep only the permissions your app needs. Update checking and log sharing do not require the all-files-access example permission.
 
-For language resources and adding locales, see [Translations](../translations/README.md#english).
-
 ## Build And Test
 
 Run unit tests and static analysis:
@@ -116,4 +114,4 @@ Build the release APK:
 
 The output is generated under `app/build/outputs/apk/release/`.
 
-Before publishing, check your app identity, project links, update configuration, translations, and permissions. Replace the template screenshots and verify both UI styles on your supported devices.
+Before publishing, check your app identity, project links, update configuration, UI copy, and permissions. Replace the template screenshots and verify both UI styles on your supported devices.

@@ -11,7 +11,7 @@ KernelSU Style UI Kit 是一个基于 KernelSU Manager 的 Miuix 与 Material �
 - Miuix 与 Material 两套风格，支持浅色、深色和动态配色。
 - 首页、设置、关于及权限示例页面。
 - 基于 GitHub Releases 的更新检查与日志分享。
-- 跟随系统语言，支持英语、简体中文和繁体中文。
+- 界面仅提供简体中文。
 
 ## 截图
 
@@ -37,7 +37,7 @@ cd KernelSU-Style-UI-Kit
 
 需要 JDK 21、Android SDK 37，以及 Android 12 或更高版本的设备或模拟器。
 
-项目配置、自定义、测试与发布签名见[上手指南](GETTING_STARTED.zh-CN.md)；新增语言见[翻译指南](../translations/README.md#简体中文)。
+项目配置、自定义、测试与发布签名见[上手指南](GETTING_STARTED.zh-CN.md)。
 
 ## 讨论
 

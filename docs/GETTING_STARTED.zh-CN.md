@@ -79,8 +79,6 @@ git remote set-url origin https://github.com/YOUR_ACCOUNT/MyApp.git
 
 检查权限示例和 [AndroidManifest.xml](../app/src/main/AndroidManifest.xml)，仅保留应用需要的权限。检查更新和日志分享不需要示例中的所有文件访问权限。
 
-语言资源与新增语言流程见[翻译指南](../translations/README.md#简体中文)。
-
 ## 构建与测试
 
 运行单元测试与静态检查：
@@ -116,4 +114,4 @@ KEY_PASSWORD=your-key-password
 
 发布产物位于 `app/build/outputs/apk/release/`。
 
-发布前检查应用身份、项目链接、更新配置、翻译与权限；替换模板截图，并在支持的设备上验证两套界面。
+发布前检查应用身份、项目链接、更新配置、文案与权限；替换模板截图，并在支持的设备上验证两套界面。

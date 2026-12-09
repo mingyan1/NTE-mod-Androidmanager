@@ -56,6 +56,7 @@ import com.example.kernelsustyleuikit.ui.navigation3.rememberNavigator
 import com.example.kernelsustyleuikit.ui.screen.about.AboutScreen
 import com.example.kernelsustyleuikit.ui.screen.colorpalette.ColorPaletteScreen
 import com.example.kernelsustyleuikit.ui.screen.home.HomePager
+import com.example.kernelsustyleuikit.ui.screen.modules.ModulesPager
 import com.example.kernelsustyleuikit.ui.screen.permission.PermissionScreen
 import com.example.kernelsustyleuikit.ui.screen.settings.SettingPager
 import com.example.kernelsustyleuikit.ui.theme.TemplateTheme
@@ -250,7 +251,8 @@ fun MainScreen(
                     val isCurrentPage = page == settledPage
                     when (page) {
                         0 -> if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
-                        1 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                        1 -> if (isCurrentPage || contentReady) ModulesPager(bottomInnerPadding)
+                        2 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
                     }
                 }
             }

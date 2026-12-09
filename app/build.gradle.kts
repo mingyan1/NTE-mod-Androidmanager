@@ -59,11 +59,6 @@ android {
         includeInBundle = false
     }
 
-    androidResources {
-        generateLocaleConfig = true
-        // Keep unfinished translations in source without advertising or shipping them.
-        localeFilters += listOf("en", "zh-rCN", "zh-rTW", "zh-rHK")
-    }
     compileSdk {
         version =
             release(androidCompileSdkVersion) {
@@ -86,15 +81,6 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
-    }
-
-    testOptions {
-        unitTests.all {
-            it.systemProperty("app.resourcesDir", file("src/main/res").absolutePath)
-            it.systemProperty("app.localeFilters", androidResources.localeFilters.joinToString(","))
-            it.inputs.files(fileTree("src/main/res") { include("values*/strings.xml") })
-                .withPropertyName("translationFiles")
-        }
     }
 
     compileOptions {

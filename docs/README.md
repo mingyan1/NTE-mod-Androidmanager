@@ -11,7 +11,7 @@ The template includes common screens and basic app functionality as a starting p
 - Miuix and Material styles with light, dark, and dynamic color options.
 - Home, settings, About, and permission example screens.
 - GitHub Releases update checking and log sharing.
-- System language support for English, Simplified Chinese, and Traditional Chinese.
+- Simplified Chinese interface.
 
 ## Screenshots
 
@@ -37,7 +37,7 @@ cd KernelSU-Style-UI-Kit
 
 Requires JDK 21, Android SDK 37, and an Android 12 or newer device or emulator.
 
-See the [Getting Started guide](GETTING_STARTED.md) for project setup, customization, testing, and release signing. See [Translations](../translations/README.md#english) to add another language.
+See the [Getting Started guide](GETTING_STARTED.md) for project setup, customization, testing, and release signing. 
 
 ## Discussion
 
