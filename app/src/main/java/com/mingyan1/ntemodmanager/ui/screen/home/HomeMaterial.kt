@@ -111,7 +111,7 @@ private fun UpdateCard(state: HomeUiState, actions: HomeActions) {
     ) {
         val updateDialog = rememberConfirmDialog(onConfirm = { actions.onOpenUrl(newVersion.downloadUrl) })
         WarningCard(
-            message = stringResource(R.string.new_version_available, newVersion.versionCode),
+            message = stringResource(R.string.new_version_available, newVersion.displayVersion),
             level = WarningLevel.Notice,
             onClick = {
                 if (newVersion.changelog.isEmpty()) {
