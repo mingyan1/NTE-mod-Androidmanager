@@ -90,7 +90,7 @@ fun HomePagerMaterial(
             if (state.checkUpdateEnabled) {
                 UpdateCard(state, actions)
             }
-            ServiceStatusCard(serviceState, viewModel = serviceViewModel)
+            ServiceStatusCard(serviceState, onClick = actions.onPermissionsClick)
             PermissionCard(serviceState, actions.onPermissionsClick)
             InfoCard(systemInfo = state.systemInfo)
             Spacer(Modifier.height(bottomInnerPadding))
@@ -259,12 +259,13 @@ private fun InfoCard(systemInfo: SystemInfo) {
 }
 
 @Composable
-private fun ServiceStatusCard(service: ServiceUiState, viewModel: ServiceViewModel) {
+private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
     val running = service.serviceRunning
     val background = if (running) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
     val foreground = if (running) Color(0xFF1B7F3B) else Color(0xFFF72727)
     Surface(
         modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
         color = background,
         contentColor = foreground,
         shape = MaterialTheme.shapes.large,
@@ -283,17 +284,6 @@ private fun ServiceStatusCard(service: ServiceUiState, viewModel: ServiceViewMod
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-                Row(
-                    modifier = Modifier.padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    OutlinedButton(onClick = { viewModel.checkRoot() }) {
-                        Text(stringResource(R.string.auth_root))
-                    }
-                    OutlinedButton(onClick = { viewModel.requestShizukuPermission() }) {
-                        Text(stringResource(R.string.auth_shizuku))
-                    }
-                }
             }
         }
     }

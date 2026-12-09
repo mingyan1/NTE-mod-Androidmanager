@@ -104,13 +104,18 @@ fun ModulesPager(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             Toast.makeText(context, R.string.mod_import_running, Toast.LENGTH_SHORT).show()
-            viewModel.importMod(uri) { count ->
-                val message = if (count > 0) {
-                    context.getString(R.string.mod_import_done, count)
+            viewModel.importMod(uri) { imported ->
+                val message = if (imported.isNotEmpty()) {
+                    context.getString(R.string.mod_import_done, imported.size)
                 } else {
                     context.getString(R.string.mod_import_empty)
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                // 导入成功后直接让用户给第一个模组起个名字
+                if (imported.isNotEmpty()) {
+                    category = 0
+                    actionTarget = imported.first() to true
+                }
             }
         }
     }

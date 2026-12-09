@@ -88,12 +88,12 @@ class ServiceViewModel : ViewModel() {
 
     fun deleteMod(name: String, enabled: Boolean) = mutate { ModRepository.delete(name, enabled) }
 
-    fun importMod(uri: Uri, onDone: (Int) -> Unit = {}) {
+    fun importMod(uri: Uri, onDone: (List<String>) -> Unit = {}) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(busy = true)
-            val count = withContext(Dispatchers.IO) { ModRepository.importZip(uri) }
+            val imported = withContext(Dispatchers.IO) { ModRepository.importZip(uri) }
             _uiState.value = readState()
-            onDone(count)
+            onDone(imported)
         }
     }
 

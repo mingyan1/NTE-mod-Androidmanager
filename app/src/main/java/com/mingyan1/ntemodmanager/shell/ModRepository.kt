@@ -46,15 +46,15 @@ object ModRepository {
      *
      * @return 成功写入的文件数
      */
-    fun importZip(uri: Uri): Int {
+    fun importZip(uri: Uri): List<String> {
         val cache = File(templateApp.cacheDir, "mod_import.zip")
         runCatching {
             templateApp.contentResolver.openInputStream(uri)?.use { input ->
                 cache.outputStream().use { output -> input.copyTo(output) }
             }
-        }.onFailure { return 0 }
+        }.onFailure { return emptyList() }
 
-        var count = 0
+        val imported = mutableListOf<String>()
         runCatching {
             ZipFile(cache).use { zip ->
                 zip.entries().asSequence()
@@ -67,13 +67,16 @@ object ModRepository {
                         val fileName = entry.name.substringAfterLast('/')
                         if (fileName.isEmpty()) return@forEach
                         zip.getInputStream(entry).use { input ->
-                            if (ShellExecutor.writeFile("$MODS_DIR/$fileName", input)) count++
+                            if (ShellExecutor.writeFile("$MODS_DIR/$fileName", input)) {
+                                val base = fileName.substringBeforeLast('.')
+                                if (base !in imported) imported.add(base)
+                            }
                         }
                     }
             }
         }
         cache.delete()
-        return count
+        return imported
     }
 
     private fun list(dir: String): List<String> =

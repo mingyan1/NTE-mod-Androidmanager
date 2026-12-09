@@ -59,6 +59,7 @@ import com.mingyan1.ntemodmanager.ui.screen.colorpalette.ColorPaletteScreen
 import com.mingyan1.ntemodmanager.ui.screen.home.HomePager
 import com.mingyan1.ntemodmanager.ui.screen.modules.ModulesPager
 import com.mingyan1.ntemodmanager.ui.screen.permission.PermissionScreen
+import com.mingyan1.ntemodmanager.ui.screen.service.ServiceScreen
 import com.mingyan1.ntemodmanager.ui.screen.settings.SettingPager
 import com.mingyan1.ntemodmanager.ui.theme.TemplateTheme
 import com.mingyan1.ntemodmanager.ui.theme.LocalColorMode
@@ -161,6 +162,7 @@ class MainActivity : ComponentActivity() {
                             entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
                             entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
                             entry<Route.Permissions>(swipeDismiss = swipeDismiss) { PermissionScreen() }
+                            entry<Route.Service>(swipeDismiss = swipeDismiss) { ServiceScreen() }
                             entry<Route.Home>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                         }

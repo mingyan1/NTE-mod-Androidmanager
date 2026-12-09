@@ -50,7 +50,7 @@ fun HomePager(
     }
 
     val actions = HomeActions(
-        onPermissionsClick = { navigator.push(Route.Permissions) },
+        onPermissionsClick = { navigator.push(Route.Service) },
         onOpenUrl = uriHandler::openUri,
     )
 

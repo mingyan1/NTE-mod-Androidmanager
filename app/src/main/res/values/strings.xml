@@ -113,4 +113,5 @@
     <string name="service_not_started_summary">请选择一种方式授权，用于访问游戏模组目录</string>
     <string name="mod_note_hint">给这个模组起个名字</string>
     <string name="mod_note_save">保存备注</string>
+    <string name="service_title">服务</string>
 </resources>
