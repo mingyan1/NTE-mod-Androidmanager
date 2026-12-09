@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Environment
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -33,8 +32,6 @@ class PermissionManager(context: Context) {
             null
         }
 
-    fun microphonePermission(): String = Manifest.permission.RECORD_AUDIO
-
     fun storageSettingsIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
             data = "package:${appContext.packageName}".toUri()
@@ -45,14 +42,6 @@ class PermissionManager(context: Context) {
             putExtra(Settings.EXTRA_APP_PACKAGE, appContext.packageName)
         }
 
-    fun batteryWhitelistIntent(): Intent =
-        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-
-    fun overlaySettingsIntent(): Intent =
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-            data = "package:${appContext.packageName}".toUri()
-        }
-
     private fun readState() = PermissionState(
         storage = Environment.isExternalStorageManager(),
         notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -60,11 +49,6 @@ class PermissionManager(context: Context) {
         } else {
             NotificationManagerCompat.from(appContext).areNotificationsEnabled()
         },
-        microphone = hasPermission(Manifest.permission.RECORD_AUDIO),
-        batteryWhitelist =
-            (appContext.getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .isIgnoringBatteryOptimizations(appContext.packageName),
-        overlay = Settings.canDrawOverlays(appContext),
     )
 
     private fun hasPermission(permission: String): Boolean =

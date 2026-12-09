@@ -10,7 +10,6 @@ import com.mingyan1.ntemodmanager.R
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,11 +21,8 @@ class TemplateConfigurationTest {
         val manager = PermissionManager(context)
         assertEquals(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, manager.storageSettingsIntent().action)
         assertEquals("package:${context.packageName}", manager.storageSettingsIntent().dataString)
-        assertEquals(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, manager.overlaySettingsIntent().action)
-        assertEquals("package:${context.packageName}", manager.overlaySettingsIntent().dataString)
-        assertEquals(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, manager.batteryWhitelistIntent().action)
-        assertNull(manager.batteryWhitelistIntent().data)
-        listOf(manager.storageSettingsIntent(), manager.batteryWhitelistIntent(), manager.overlaySettingsIntent())
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, manager.notificationSettingsIntent().action)
+        listOf(manager.storageSettingsIntent(), manager.notificationSettingsIntent())
             .forEach { assertTrue("No system handler for ${it.action}", it.resolveActivity(context.packageManager) != null) }
     }
 
@@ -38,7 +34,10 @@ class TemplateConfigurationTest {
         assertFalse(Manifest.permission.READ_EXTERNAL_STORAGE in permissions)
         assertFalse(Manifest.permission.WRITE_EXTERNAL_STORAGE in permissions)
         assertFalse(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS in permissions)
+        assertFalse(Manifest.permission.RECORD_AUDIO in permissions)
+        assertFalse(Manifest.permission.SYSTEM_ALERT_WINDOW in permissions)
         assertTrue(Manifest.permission.MANAGE_EXTERNAL_STORAGE in permissions)
+        assertTrue(Manifest.permission.POST_NOTIFICATIONS in permissions)
     }
 
     @Test
@@ -54,14 +53,14 @@ class TemplateConfigurationTest {
             R.string.clear_search,
             R.string.markdown_commit_suggestion,
         )
-        val english = listOf("This is a sample notification", "Search", "Clear search", "Commit")
-        val traditional = listOf("這是一則範例通知", "搜尋", "清除搜尋內容", "提交")
+        // 本应用只提供简体中文文案，任何系统语言都回落到同一套字符串。
+        val chinese = listOf("这是一条示例通知", "搜索", "清除搜索内容", "提交")
         val cases = mapOf(
-            "en-US" to english,
-            "zh-CN" to listOf("这是一条示例通知", "搜索", "清除搜索内容", "提交"),
-            "zh-TW" to traditional,
-            "zh-HK" to traditional,
-            "fr-FR" to english,
+            "en-US" to chinese,
+            "zh-CN" to chinese,
+            "zh-TW" to chinese,
+            "zh-HK" to chinese,
+            "fr-FR" to chinese,
         )
         cases.forEach { (tag, expected) ->
             val configuration = Configuration(context.resources.configuration).apply {

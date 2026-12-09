@@ -62,8 +62,6 @@ class HomePermissionCardTest {
         val permissions = PermissionState(
             storage = granted,
             notification = granted,
-            microphone = granted,
-            batteryWhitelist = granted,
         )
         val actions = HomeActions(onPermissionsClick = { clicked.set(true) }, onOpenUrl = { openedUrl.set(it) })
         var title = ""
