@@ -116,13 +116,10 @@ class ServiceViewModel : ViewModel() {
         templateApp.getSharedPreferences("mod_notes", Context.MODE_PRIVATE)
     }
 
-    private fun entries(dir: String): List<ModEntry> {
-        val names = ModRepository.parse(ShellExecutor.exec("ls -1 \"$dir\" 2>/dev/null").output)
-        val sizes = ModRepository.sizes(dir)
-        return names.map { name ->
-            ModEntry(name = name, size = sizes[name] ?: 0L, note = noteOf(name))
+    private fun entries(list: List<Pair<String, Long>>): List<ModEntry> =
+        list.sortedBy { it.first }.map { (name, size) ->
+            ModEntry(name = name, size = size, note = noteOf(name))
         }
-    }
 
     private fun readState(): ServiceUiState {
         val root = ShellExecutor.hasRoot()
@@ -133,8 +130,8 @@ class ServiceViewModel : ViewModel() {
             rootGranted = root,
             shizukuInstalled = installed(ShizukuManagerPackage) || alive,
             shizukuGranted = granted,
-            enabledMods = if (authorized) entries(ModRepository.MODS_DIR) else emptyList(),
-            disabledMods = if (authorized) entries(ModRepository.DISABLED_DIR) else emptyList(),
+            enabledMods = if (authorized) entries(ModRepository.listEnabled()) else emptyList(),
+            disabledMods = if (authorized) entries(ModRepository.listDisabled()) else emptyList(),
         )
     }
 

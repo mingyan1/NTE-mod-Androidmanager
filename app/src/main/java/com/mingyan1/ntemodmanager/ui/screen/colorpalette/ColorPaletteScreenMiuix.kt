@@ -569,7 +569,7 @@ private fun ThemePreviewCardMiuix(
                         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        repeat(2) {
+                        repeat(3) {
                             PreviewBlockMiuix(
                                 color = if (it == 0) navSelectedColor else navUnselectedColor,
                                 modifier = Modifier.size(13.dp),
@@ -601,7 +601,7 @@ private fun ThemePreviewCardMiuix(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(2) {
+                        repeat(3) {
                             Box(
                                 modifier = Modifier
                                     .size(13.dp)
@@ -632,7 +632,7 @@ private fun ThemePreviewCardMiuix(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(2) {
+                        repeat(3) {
                             Box(
                                 modifier = Modifier
                                     .size(15.dp)

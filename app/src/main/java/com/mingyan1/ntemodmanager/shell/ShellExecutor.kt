@@ -111,4 +111,30 @@ object ShellExecutor {
     } catch (t: Throwable) {
         false
     }
+
+    /** 以流的方式读取文件内容，用于打包模组。 */
+    fun openRead(path: String): InputStream? {
+        val root = try {
+            ProcessBuilder("su", "-c", "cat \"$path\" 2>/dev/null").start()
+        } catch (t: Throwable) {
+            null
+        }
+        if (root != null) return root.inputStream
+
+        return try {
+            if (!Shizuku.pingBinder()) {
+                null
+            } else {
+                val service = IShizukuService.Stub.asInterface(Shizuku.getBinder())
+                val process = service.newProcess(arrayOf("sh", "-c", "cat \"$path\" 2>/dev/null"), null, null)
+                ParcelFileDescriptor.AutoCloseInputStream(process.inputStream)
+            }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /** 文件大小（字节），拿不到返回 null。 */
+    fun fileSize(path: String): Long? =
+        exec("stat -c %s \"$path\" 2>/dev/null").output.trim().toLongOrNull()
 }

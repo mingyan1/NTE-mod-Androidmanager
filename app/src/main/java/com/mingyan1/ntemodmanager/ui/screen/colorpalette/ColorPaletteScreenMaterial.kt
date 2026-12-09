@@ -103,6 +103,8 @@ import com.mingyan1.ntemodmanager.ui.component.material.TonalCard
 import com.mingyan1.ntemodmanager.ui.theme.ColorMode
 import com.mingyan1.ntemodmanager.ui.theme.keyColorOptions
 
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Extension
 @Composable
 fun ColorPaletteScreenMaterial(
     state: ColorPaletteUiState,
@@ -518,11 +520,15 @@ private fun ThemePreviewCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
+                            Icon(
+                                Icons.Rounded.Extension,
+                                null,
+                                tint = colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            )
+                            Icon(
+                                Icons.Filled.Settings,
+                                null,
+                                tint = colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                             )
                         }
                     }

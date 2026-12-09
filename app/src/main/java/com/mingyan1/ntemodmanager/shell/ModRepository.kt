@@ -2,16 +2,22 @@ package com.mingyan1.ntemodmanager.shell
 
 import android.net.Uri
 import com.mingyan1.ntemodmanager.templateApp
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /**
  * 模组目录读写。
  *
- * 已启用：游戏读取的 ~mods 目录
- * 未启用：/storage/emulated/0/NTE mod/
+ * 已启用：游戏读取的 ~mods 目录，里面是散放的 pak/ucas/utoc。
+ * 未启用：/storage/emulated/0/NTE mod/，每个模组是一个 <名字>.zip 压缩包。
  *
- * 每个模组由同名的 .pak / .ucas / .utoc 组成，列表里按去掉后缀的名字展示一份。
+ * 停用 = 三个文件压成一个 zip 再删除原文件；启用 = 解压回游戏目录。
  */
 object ModRepository {
 
@@ -22,29 +28,89 @@ object ModRepository {
 
     private val MOD_EXTENSIONS = listOf("pak", "ucas", "utoc")
 
-    fun listEnabled(): List<String> = list(MODS_DIR)
+    /** 已启用的模组：名字 + 三个文件合计大小。 */
+    fun listEnabled(): List<Pair<String, Long>> = entries(MODS_DIR, zipped = false)
 
-    fun listDisabled(): List<String> = list(DISABLED_DIR)
+    /** 未启用的模组：名字 + zip 大小。 */
+    fun listDisabled(): List<Pair<String, Long>> = entries(DISABLED_DIR, zipped = true)
 
-    /** 停用：把三个文件挪到 NTE mod。 */
-    fun disable(name: String): Boolean = move(MODS_DIR, DISABLED_DIR, name)
+    /** 停用：把三个文件打包成 <名字>.zip 放到 NTE mod，然后删掉原文件。 */
+    fun disable(name: String): Boolean {
+        val target = File(DISABLED_DIR)
+        if (!target.exists()) target.mkdirs()
+        val zipFile = File(target, "$name.zip")
 
-    /** 启用：把三个文件挪回 ~mods。 */
-    fun enable(name: String): Boolean = move(DISABLED_DIR, MODS_DIR, name)
+        var written = 0
+        runCatching {
+            ZipOutputStream(BufferedOutputStream(zipFile.outputStream())).use { zip ->
+                zip.setLevel(Deflater.NO_COMPRESSION)
+                MOD_EXTENSIONS.forEach { ext ->
+                    val path = "$MODS_DIR/$name.$ext"
+                    val input = ShellExecutor.openRead(path) ?: return@forEach
+                    input.use {
+                        zip.putNextEntry(ZipEntry("$name.$ext"))
+                        it.copyTo(zip)
+                        zip.closeEntry()
+                        written++
+                    }
+                }
+            }
+        }.onFailure {
+            zipFile.delete()
+            return false
+        }
+
+        if (written == 0) {
+            zipFile.delete()
+            return false
+        }
+
+        ShellExecutor.exec(buildString {
+            MOD_EXTENSIONS.forEach { ext -> append("rm -f \"$MODS_DIR/$name.$ext\"; ") }
+            append("true")
+        })
+        return true
+    }
+
+    /** 启用：解压 <名字>.zip 回游戏目录，成功后删掉压缩包。 */
+    fun enable(name: String): Boolean {
+        val zipFile = File(DISABLED_DIR, "$name.zip")
+        if (!zipFile.exists()) return false
+
+        var ok = true
+        runCatching {
+            ZipInputStream(BufferedInputStream(zipFile.inputStream())).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory) {
+                        val fileName = entry.name.substringAfterLast('/')
+                        val ext = fileName.substringAfterLast('.', "").lowercase()
+                        if (ext in MOD_EXTENSIONS && fileName.isNotEmpty()) {
+                            if (!ShellExecutor.writeFile("$MODS_DIR/$fileName", zip)) ok = false
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+        }.onFailure { return false }
+
+        if (ok) zipFile.delete()
+        return ok
+    }
 
     fun delete(name: String, enabled: Boolean): Boolean {
-        val dir = if (enabled) MODS_DIR else DISABLED_DIR
-        val command = MOD_EXTENSIONS.joinToString("; ") { ext ->
-            "rm -f \"$dir/$name.$ext\""
-        } + "; true"
+        val command = if (enabled) {
+            MOD_EXTENSIONS.joinToString("; ") { ext -> "rm -f \"$MODS_DIR/$name.$ext\"" } + "; true"
+        } else {
+            "rm -f \"$DISABLED_DIR/$name.zip\"; true"
+        }
         return ShellExecutor.exec(command).ok
     }
 
     /**
      * 从压缩包导入：递归找 pak/ucas/utoc（压缩包里的子目录也会被找到），
      * 按文件名写进 ~mods 目录。
-     *
-     * @return 成功写入的文件数
      */
     fun importZip(uri: Uri): List<String> {
         val cache = File(templateApp.cacheDir, "mod_import.zip")
@@ -79,54 +145,28 @@ object ModRepository {
         return imported
     }
 
-    private fun list(dir: String): List<String> =
-        parse(ShellExecutor.exec("ls -1 \"$dir\" 2>/dev/null").output)
-
-    /** 每个模组三个文件的总大小（字节）。 */
-    fun sizes(dir: String): Map<String, Long> {
+    /** 读取目录里的模组：zipped=true 时按 <名字>.zip 解析，否则按文件后缀聚合。 */
+    private fun entries(dir: String, zipped: Boolean): List<Pair<String, Long>> {
         val command = "cd \"$dir\" 2>/dev/null && for f in *; do [ -f \"\$f\" ] && stat -c \"%n %s\" \"\$f\"; done"
         val output = ShellExecutor.exec(command).output
-        val result = mutableMapOf<String, Long>()
+        val result = linkedMapOf<String, Long>()
+
         output.lineSequence().forEach { line ->
             val parts = line.trim().split(' ')
             if (parts.size != 2) return@forEach
             val fileName = parts[0]
             val size = parts[1].toLongOrNull() ?: return@forEach
-            val dot = fileName.lastIndexOf('.')
-            if (dot <= 0) return@forEach
-            if (fileName.substring(dot + 1).lowercase() !in MOD_EXTENSIONS) return@forEach
-            val base = fileName.substring(0, dot)
-            result[base] = (result[base] ?: 0L) + size
-        }
-        return result
-    }
-
-    /** 把 `ls` 输出解析成去重后的模组名。 */
-    fun parse(output: String): List<String> =
-        output.lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .mapNotNull { name ->
-                val dot = name.lastIndexOf('.')
-                if (dot <= 0) {
-                    null
-                } else {
-                    val ext = name.substring(dot + 1).lowercase()
-                    if (ext in MOD_EXTENSIONS) name.substring(0, dot) else null
-                }
+            if (zipped) {
+                if (!fileName.endsWith(".zip", ignoreCase = true)) return@forEach
+                result[fileName.dropLast(4)] = size
+            } else {
+                val dot = fileName.lastIndexOf('.')
+                if (dot <= 0) return@forEach
+                if (fileName.substring(dot + 1).lowercase() !in MOD_EXTENSIONS) return@forEach
+                val base = fileName.substring(0, dot)
+                result[base] = (result[base] ?: 0L) + size
             }
-            .distinct()
-            .sorted()
-            .toList()
-
-    private fun move(from: String, to: String, name: String): Boolean {
-        val command = buildString {
-            append("mkdir -p \"$to\"; ")
-            MOD_EXTENSIONS.forEach { ext ->
-                append("[ -f \"$from/$name.$ext\" ] && mv -f \"$from/$name.$ext\" \"$to/\"; ")
-            }
-            append("true")
         }
-        return ShellExecutor.exec(command).ok
+        return result.map { it.key to it.value }
     }
 }

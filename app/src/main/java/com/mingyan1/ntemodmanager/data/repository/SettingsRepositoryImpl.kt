@@ -13,17 +13,6 @@ class SettingsRepositoryImpl : SettingsRepository {
         templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
     }
 
-    init {
-        // 一次性关掉模糊：模糊是滑动掉帧的主要来源，需要的话用户可以在设置里再打开。
-        if (!prefs.getBoolean("perf_blur_off_v1", false)) {
-            prefs.edit()
-                .putBoolean("enable_blur", false)
-                .putBoolean("enable_floating_bottom_bar_blur", false)
-                .putBoolean("perf_blur_off_v1", true)
-                .apply()
-        }
-    }
-
     override var uiMode: String
         get() = prefs.getString("ui_mode", UiMode.DEFAULT_VALUE) ?: UiMode.DEFAULT_VALUE
         set(value) = prefs.edit { putString("ui_mode", value) }
@@ -65,7 +54,7 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putInt("pager_interception_mode", value.coerceIn(0, 2)) }
 
     override var enableBlur: Boolean
-        get() = prefs.getBoolean("enable_blur", false)
+        get() = prefs.getBoolean("enable_blur", true)
         set(value) = prefs.edit { putBoolean("enable_blur", value) }
 
     override var enableFloatingBottomBar: Boolean
@@ -73,7 +62,7 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar", value) }
 
     override var enableFloatingBottomBarBlur: Boolean
-        get() = prefs.getBoolean("enable_floating_bottom_bar_blur", false)
+        get() = prefs.getBoolean("enable_floating_bottom_bar_blur", true)
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar_blur", value) }
 
     override var navigationRailExpanded: Boolean
