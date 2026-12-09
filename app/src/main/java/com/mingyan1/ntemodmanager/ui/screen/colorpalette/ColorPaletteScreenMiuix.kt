@@ -545,23 +545,24 @@ private fun ThemePreviewCardMiuix(
                         Column(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            // 首页：服务状态细条 + 当前模式大卡片 + 信息卡片
                             PreviewBlockMiuix(
                                 color = accentCardColor,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp * blockScale)
+                                    .height(22.dp * blockScale)
+                            )
+                            PreviewBlockMiuix(
+                                color = accentCardColor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(64.dp * blockScale)
                             )
                             PreviewBlockMiuix(
                                 color = cardColor,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(72.dp * blockScale)
-                            )
-                            PreviewBlockMiuix(
-                                color = cardColor,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(42.dp * blockScale)
+                                    .height(56.dp * blockScale)
                             )
                         }
                     }
@@ -575,11 +576,9 @@ private fun ThemePreviewCardMiuix(
                         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        repeat(3) { index ->
-                            Icon(
-                                imageVector = previewNavIcon(index),
-                                contentDescription = null,
-                                tint = if (index == 0) navSelectedColor else navUnselectedColor,
+                        repeat(3) {
+                            PreviewBlockMiuix(
+                                color = if (it == 0) navSelectedColor else navUnselectedColor,
                                 modifier = Modifier.size(13.dp),
                             )
                         }
@@ -609,13 +608,12 @@ private fun ThemePreviewCardMiuix(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(3) { index ->
-                            PreviewNavItem(
-                                index = index,
-                                selectedColor = iconColor,
-                                unselectedColor = textColor,
-                                iconSize = 11.dp,
-                                labelSize = 5.sp,
+                        repeat(3) {
+                            Box(
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(if (it == 0) iconColor else textColor)
                             )
                         }
                     }
@@ -641,13 +639,12 @@ private fun ThemePreviewCardMiuix(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(3) { index ->
-                            PreviewNavItem(
-                                index = index,
-                                selectedColor = navSelectedColor,
-                                unselectedColor = navUnselectedColor,
-                                iconSize = 13.dp,
-                                labelSize = 6.sp,
+                        repeat(3) {
+                            Box(
+                                modifier = Modifier
+                                    .size(15.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(if (it == 0) navSelectedColor else navUnselectedColor)
                             )
                         }
                     }
@@ -668,43 +665,3 @@ private fun PreviewBlockMiuix(
             .background(color)
     )
 }
-
-@Composable
-private fun PreviewNavItem(
-    index: Int,
-    selectedColor: Color,
-    unselectedColor: Color,
-    iconSize: Dp,
-    labelSize: TextUnit,
-) {
-    val color = if (index == 0) selectedColor else unselectedColor
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(
-            imageVector = previewNavIcon(index),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(iconSize),
-        )
-        Text(
-            text = previewNavLabel(index),
-            color = color,
-            fontSize = labelSize,
-            maxLines = 1,
-        )
-    }
-}
-
-private fun previewNavIcon(index: Int): ImageVector = when (index) {
-    0 -> Icons.Filled.Home
-    1 -> Icons.Rounded.Extension
-    else -> Icons.Filled.Settings
-}
-
-@Composable
-private fun previewNavLabel(index: Int): String = stringResource(
-    when (index) {
-        0 -> R.string.home
-        1 -> R.string.modules
-        else -> R.string.settings
-    }
-)
