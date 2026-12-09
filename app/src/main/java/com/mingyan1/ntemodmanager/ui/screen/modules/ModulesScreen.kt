@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -66,6 +67,7 @@ import com.mingyan1.ntemodmanager.ui.navigation3.Navigator
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
 import com.mingyan1.ntemodmanager.ui.util.BlurredBar
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
+import com.mingyan1.ntemodmanager.ui.viewmodel.ModEntry
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
@@ -79,7 +81,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-private val ModRowHeight = 76.dp
+private val ModRowHeight = 88.dp
 
 @Composable
 fun ModulesPager(
@@ -140,11 +142,11 @@ fun ModulesPager(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomInnerPadding),
                 ) {
-                    items(list, key = { it }) { name ->
+                    items(list, key = { it.name }) { mod ->
                         ModRow(
-                            name = name,
+                            mod = mod,
                             active = category == 0,
-                            onClick = { actionTarget = name to (category == 0) },
+                            onClick = { actionTarget = mod.name to (category == 0) },
                         )
                     }
                 }
@@ -161,7 +163,12 @@ fun ModulesPager(
         ModActionDialog(
             name = name,
             enabled = enabled,
+            initialNote = viewModel.noteOf(name),
             onDismiss = { actionTarget = null },
+            onSaveNote = { note ->
+                actionTarget = null
+                viewModel.setNote(name, note)
+            },
             onDelete = {
                 actionTarget = null
                 viewModel.deleteMod(name, enabled)
@@ -314,7 +321,7 @@ private fun EmptyHint(text: String) {
 }
 
 @Composable
-private fun ModRow(name: String, active: Boolean, onClick: () -> Unit) {
+private fun ModRow(mod: ModEntry, active: Boolean, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -334,26 +341,55 @@ private fun ModRow(name: String, active: Boolean, onClick: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.size(12.dp))
-            Text(
-                text = name,
-                modifier = Modifier.weight(1f),
-                fontSize = 16.sp,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(
-                text = stringResource(if (active) R.string.mod_active else R.string.mods_disabled),
-                color = if (active) Color(0xFF1B7F3B) else Color(0x99000000),
-                fontSize = 13.sp,
-            )
-            Spacer(Modifier.size(6.dp))
-            Icon(
-                imageVector = if (active) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (active) Color(0xFF1B7F3B) else Color(0x66000000),
-                modifier = Modifier.size(18.dp),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = mod.title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (mod.note.isNotBlank()) {
+                    Text(
+                        text = mod.name,
+                        fontSize = 12.sp,
+                        color = Color(0x99000000),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = formatSize(mod.size),
+                    fontSize = 12.sp,
+                    color = Color(0x99000000),
+                )
+            }
+            Spacer(Modifier.size(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(if (active) R.string.mod_active else R.string.mods_disabled),
+                    color = if (active) Color(0xFF1B7F3B) else Color(0x99000000),
+                    fontSize = 13.sp,
+                )
+                Spacer(Modifier.size(4.dp))
+                Icon(
+                    imageVector = if (active) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (active) Color(0xFF1B7F3B) else Color(0x66000000),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
+    }
+}
+
+private fun formatSize(bytes: Long): String {
+    if (bytes <= 0L) return "0 MiB"
+    val mib = bytes / 1024.0 / 1024.0
+    return if (mib >= 1024) {
+        String.format("%.2f GiB", mib / 1024)
+    } else {
+        String.format("%.1f MiB", mib)
     }
 }
 
@@ -361,10 +397,13 @@ private fun ModRow(name: String, active: Boolean, onClick: () -> Unit) {
 private fun ModActionDialog(
     name: String,
     enabled: Boolean,
+    initialNote: String,
     onDismiss: () -> Unit,
+    onSaveNote: (String) -> Unit,
     onDelete: () -> Unit,
     onToggle: () -> Unit,
 ) {
+    var note by remember { mutableStateOf(initialNote) }
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(20.dp)) {
@@ -387,7 +426,24 @@ private fun ModActionDialog(
                     fontSize = 13.sp,
                 )
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.mod_note_hint)) },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                DialogButton(
+                    text = stringResource(R.string.mod_note_save),
+                    background = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = { onSaveNote(note.trim()) },
+                )
+
+                Spacer(Modifier.height(16.dp))
 
                 DialogButton(
                     text = stringResource(if (enabled) R.string.mod_disable else R.string.mod_enable),

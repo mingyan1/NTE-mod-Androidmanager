@@ -121,7 +121,7 @@ fun HomePagerMiuix(
                         if (state.checkUpdateEnabled) {
                             UpdateCard(state, actions)
                         }
-                        ServiceStatusCard(serviceState.serviceRunning)
+                        ServiceStatusCard(serviceState, viewModel = serviceViewModel)
                         PermissionCardMiuix(serviceState, actions.onPermissionsClick)
                         InfoCard(systemInfo = state.systemInfo)
                     }
@@ -315,18 +315,18 @@ private fun InfoCard(systemInfo: SystemInfo) {
 }
 
 @Composable
-private fun ServiceStatusCard(running: Boolean) {
+private fun ServiceStatusCard(service: ServiceUiState, viewModel: ServiceViewModel) {
+    val running = service.serviceRunning
     val background = if (running) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
     val foreground = if (running) Color(0xFF1B7F3B) else Color(0xFFF72727)
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.defaultColors(color = background, contentColor = foreground),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = stringResource(
@@ -334,8 +334,44 @@ private fun ServiceStatusCard(running: Boolean) {
                 ),
                 color = foreground,
                 fontSize = 14.sp,
-                textAlign = TextAlign.Start,
             )
+            if (!running) {
+                Text(
+                    text = stringResource(R.string.service_not_started_summary),
+                    color = foreground.copy(alpha = 0.8f),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(
+                    modifier = Modifier.padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AuthChip(
+                        text = stringResource(R.string.auth_root),
+                        onClick = { viewModel.checkRoot() },
+                    )
+                    AuthChip(
+                        text = stringResource(R.string.auth_shizuku),
+                        onClick = { viewModel.requestShizukuPermission() },
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun AuthChip(text: String, onClick: () -> Unit) {
+    Card(
+        colors = CardDefaults.defaultColors(color = Color(0xFFFFFFFF), contentColor = Color(0xFF1B7F3B)),
+        onClick = onClick,
+        showIndication = true,
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            color = Color(0xFF1B7F3B),
+            fontSize = 13.sp,
+        )
     }
 }

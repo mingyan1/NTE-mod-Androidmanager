@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import androidx.compose.runtime.getValue
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
+import androidx.compose.material3.OutlinedButton
 @Composable
 fun HomePagerMaterial(
     state: HomeUiState,
@@ -89,7 +90,7 @@ fun HomePagerMaterial(
             if (state.checkUpdateEnabled) {
                 UpdateCard(state, actions)
             }
-            ServiceStatusCard(serviceState.serviceRunning)
+            ServiceStatusCard(serviceState, viewModel = serviceViewModel)
             PermissionCard(serviceState, actions.onPermissionsClick)
             InfoCard(systemInfo = state.systemInfo)
             Spacer(Modifier.height(bottomInnerPadding))
@@ -258,7 +259,8 @@ private fun InfoCard(systemInfo: SystemInfo) {
 }
 
 @Composable
-private fun ServiceStatusCard(running: Boolean) {
+private fun ServiceStatusCard(service: ServiceUiState, viewModel: ServiceViewModel) {
+    val running = service.serviceRunning
     val background = if (running) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
     val foreground = if (running) Color(0xFF1B7F3B) else Color(0xFFF72727)
     Surface(
@@ -267,18 +269,32 @@ private fun ServiceStatusCard(running: Boolean) {
         contentColor = foreground,
         shape = MaterialTheme.shapes.large,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(
                     if (running) R.string.service_started else R.string.service_not_started
                 ),
                 color = foreground,
             )
+            if (!running) {
+                Text(
+                    text = stringResource(R.string.service_not_started_summary),
+                    color = foreground.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(
+                    modifier = Modifier.padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(onClick = { viewModel.checkRoot() }) {
+                        Text(stringResource(R.string.auth_root))
+                    }
+                    OutlinedButton(onClick = { viewModel.requestShizukuPermission() }) {
+                        Text(stringResource(R.string.auth_shizuku))
+                    }
+                }
+            }
         }
     }
 }

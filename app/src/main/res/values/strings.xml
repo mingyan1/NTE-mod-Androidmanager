@@ -110,4 +110,7 @@
     <string name="mod_import_empty">压缩包里没有 pak/ucas/utoc 文件</string>
     <string name="mod_import_failed">导入失败</string>
     <string name="mods_disabled_empty">没有未启用的模组</string>
+    <string name="service_not_started_summary">请选择一种方式授权，用于访问游戏模组目录</string>
+    <string name="mod_note_hint">给这个模组起个名字</string>
+    <string name="mod_note_save">保存备注</string>
 </resources>

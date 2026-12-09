@@ -79,6 +79,25 @@ object ModRepository {
     private fun list(dir: String): List<String> =
         parse(ShellExecutor.exec("ls -1 \"$dir\" 2>/dev/null").output)
 
+    /** 每个模组三个文件的总大小（字节）。 */
+    fun sizes(dir: String): Map<String, Long> {
+        val command = "cd \"$dir\" 2>/dev/null && for f in *; do [ -f \"\$f\" ] && stat -c \"%n %s\" \"\$f\"; done"
+        val output = ShellExecutor.exec(command).output
+        val result = mutableMapOf<String, Long>()
+        output.lineSequence().forEach { line ->
+            val parts = line.trim().split(' ')
+            if (parts.size != 2) return@forEach
+            val fileName = parts[0]
+            val size = parts[1].toLongOrNull() ?: return@forEach
+            val dot = fileName.lastIndexOf('.')
+            if (dot <= 0) return@forEach
+            if (fileName.substring(dot + 1).lowercase() !in MOD_EXTENSIONS) return@forEach
+            val base = fileName.substring(0, dot)
+            result[base] = (result[base] ?: 0L) + size
+        }
+        return result
+    }
+
     /** 把 `ls` 输出解析成去重后的模组名。 */
     fun parse(output: String): List<String> =
         output.lineSequence()
