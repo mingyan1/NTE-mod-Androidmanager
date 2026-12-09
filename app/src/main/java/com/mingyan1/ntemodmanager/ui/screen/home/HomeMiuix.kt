@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import androidx.compose.runtime.getValue
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
 @Composable
 fun HomePagerMiuix(
     state: HomeUiState,
@@ -121,9 +122,8 @@ fun HomePagerMiuix(
                             UpdateCard(state, actions)
                         }
                         ServiceStatusCard(serviceState.serviceRunning)
-                        PermissionCardMiuix(permissionState, state.systemInfo.appVersion, actions.onPermissionsClick)
+                        PermissionCardMiuix(serviceState, actions.onPermissionsClick)
                         InfoCard(systemInfo = state.systemInfo)
-                        LearnMoreCard(onOpenUrl = actions.onOpenUrl)
                     }
                     Spacer(Modifier.height(bottomInnerPadding))
                 }
@@ -165,11 +165,10 @@ private fun UpdateCard(state: HomeUiState, actions: HomeActions) {
 
 @Composable
 private fun PermissionCardMiuix(
-    state: PermissionState,
-    appVersion: String,
+    service: ServiceUiState,
     onClick: () -> Unit,
 ) {
-    val requiredGranted = state.requiredGranted
+    val requiredGranted = service.serviceRunning
     val iconColor = if (requiredGranted) Color(0xFF36D167) else Color(0xFFF72727)
     val containerColor = if (requiredGranted) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
     val textColor = Color(0xFF111111)
@@ -209,20 +208,9 @@ private fun PermissionCardMiuix(
                 ) {
                     Column {
                         Text(
-                            text =
-                                if (requiredGranted) {
-                                    stringResource(R.string.permission_status_ready_title)
-                                } else {
-                                    stringResource(R.string.permission_status_missing_title)
-                                },
+                            text = currentModeText(service),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = textColor,
-                        )
-                        Spacer(Modifier.height(1.dp))
-                        Text(
-                            text = appVersion,
-                            fontSize = 15.sp,
                             color = textColor,
                         )
                     }

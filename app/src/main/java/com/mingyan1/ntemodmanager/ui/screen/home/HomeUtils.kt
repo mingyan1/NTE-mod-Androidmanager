@@ -25,3 +25,18 @@ fun getAppVersion(context: Context): AppVersion {
         versionCode = versionCode
     )
 }
+
+/** 首页卡片标题：当前生效的提权方式。 */
+@androidx.compose.runtime.Composable
+fun currentModeText(service: com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState): String =
+    when {
+        service.rootGranted -> androidx.compose.ui.res.stringResource(
+            com.mingyan1.ntemodmanager.R.string.current_mode_root
+        )
+        service.shizukuGranted -> androidx.compose.ui.res.stringResource(
+            com.mingyan1.ntemodmanager.R.string.current_mode_shizuku
+        )
+        else -> androidx.compose.ui.res.stringResource(
+            com.mingyan1.ntemodmanager.R.string.service_not_started
+        )
+    }

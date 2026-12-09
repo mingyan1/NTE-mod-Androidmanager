@@ -1,6 +1,6 @@
 package com.mingyan1.ntemodmanager.ui.viewmodel
 
-import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -20,9 +20,11 @@ data class ServiceUiState(
     val shizukuInstalled: Boolean = false,
     val shizukuGranted: Boolean = false,
     val loading: Boolean = false,
-    val modules: List<String> = emptyList(),
+    val enabledMods: List<String> = emptyList(),
+    val disabledMods: List<String> = emptyList(),
+    val busy: Boolean = false,
 ) {
-    /** 有任意一种提权就可以读模组目录。 */
+    /** 有任意一种提权就可以读写模组目录。 */
     val serviceRunning: Boolean get() = rootGranted || shizukuGranted
 }
 
@@ -69,16 +71,40 @@ class ServiceViewModel : ViewModel() {
     /** root 授权由系统 su 弹窗完成，这里只是重新检测。 */
     fun checkRoot() = refresh()
 
+    fun disableMod(name: String) = mutate { ModRepository.disable(name) }
+
+    fun enableMod(name: String) = mutate { ModRepository.enable(name) }
+
+    fun deleteMod(name: String, enabled: Boolean) = mutate { ModRepository.delete(name, enabled) }
+
+    fun importMod(uri: Uri, onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(busy = true)
+            val count = withContext(Dispatchers.IO) { ModRepository.importZip(uri) }
+            _uiState.value = readState()
+            onDone(count)
+        }
+    }
+
+    private fun mutate(block: () -> Boolean) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(busy = true)
+            withContext(Dispatchers.IO) { block() }
+            _uiState.value = readState()
+        }
+    }
+
     private fun readState(): ServiceUiState {
         val root = ShellExecutor.hasRoot()
         val alive = ShellExecutor.shizukuAlive()
         val granted = ShellExecutor.shizukuGranted()
-        val modules = if (root || granted) ModRepository.listModules() else emptyList()
+        val authorized = root || granted
         return ServiceUiState(
             rootGranted = root,
             shizukuInstalled = installed(ShizukuManagerPackage) || alive,
             shizukuGranted = granted,
-            modules = modules,
+            enabledMods = if (authorized) ModRepository.listEnabled() else emptyList(),
+            disabledMods = if (authorized) ModRepository.listDisabled() else emptyList(),
         )
     }
 

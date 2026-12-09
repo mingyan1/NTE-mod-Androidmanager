@@ -32,6 +32,7 @@ fun SettingPager(
             viewModel.setUiMode(if (index == 0) UiMode.Miuix.value else UiMode.Material.value)
         },
         onOpenAbout = { navigator.push(Route.About) },
+        onOpenPermissions = { navigator.push(Route.Permissions) },
     )
 
     when (LocalUiMode.current) {

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ContactPage
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material3.Icon
@@ -85,6 +86,28 @@ fun SettingPagerMaterial(
                         onCheckedChange = actions.onSetCheckUpdate
                     )
                 }
+            )
+
+            SegmentedColumn(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                content = listOf(
+                    {
+                        SegmentedListItem(
+                            onClick = actions.onOpenPermissions,
+                            headlineContent = { Text(stringResource(id = R.string.settings_permissions)) },
+                            supportingContent = { Text(stringResource(id = R.string.settings_permissions_summary)) },
+                            leadingContent = {
+                                Icon(
+                                    Icons.Filled.Security,
+                                    stringResource(id = R.string.settings_permissions)
+                                )
+                            },
+                            trailingContent = {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                            }
+                        )
+                    }
+                )
             )
 
             SegmentedColumn(

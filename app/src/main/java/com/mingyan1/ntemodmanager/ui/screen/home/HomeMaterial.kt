@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import androidx.compose.runtime.getValue
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
 @Composable
 fun HomePagerMaterial(
     state: HomeUiState,
@@ -89,9 +90,8 @@ fun HomePagerMaterial(
                 UpdateCard(state, actions)
             }
             ServiceStatusCard(serviceState.serviceRunning)
-            PermissionCard(permissionState, state.systemInfo.appVersion, actions.onPermissionsClick)
+            PermissionCard(serviceState, actions.onPermissionsClick)
             InfoCard(systemInfo = state.systemInfo)
-            LearnMoreCard(onOpenUrl = actions.onOpenUrl)
             Spacer(Modifier.height(bottomInnerPadding))
         }
     }
@@ -145,18 +145,14 @@ private fun TopBar(
 
 @Composable
 private fun PermissionCard(
-    state: PermissionState,
-    appVersion: String,
+    service: ServiceUiState,
     onClick: () -> Unit,
 ) {
     val containerColor =
-        if (state.requiredGranted) MaterialTheme.colorScheme.secondaryContainer
+        if (service.serviceRunning) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.errorContainer
     val contentColor = MaterialTheme.colorScheme.contentColorFor(containerColor)
-    val title = stringResource(
-        if (state.requiredGranted) R.string.permission_status_ready_title
-        else R.string.permission_status_missing_title
-    )
+    val title = currentModeText(service)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -169,11 +165,10 @@ private fun PermissionCard(
             leadingContent = {
                 Icon(
                     imageVector =
-                        if (state.requiredGranted) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                        if (service.serviceRunning) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
                     contentDescription = title,
                 )
             },
-            supportingContent = { Text(appVersion, style = MaterialTheme.typography.bodyMedium) },
             verticalAlignment = Alignment.CenterVertically,
             colors = ListItemDefaults.colors(
                 containerColor = Color.Transparent,

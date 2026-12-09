@@ -3,6 +3,7 @@ package com.mingyan1.ntemodmanager.shell
 import android.os.ParcelFileDescriptor
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
+import java.io.InputStream
 
 data class ShellResult(
     val code: Int,
@@ -65,5 +66,49 @@ object ShellExecutor {
         }
     } catch (t: Throwable) {
         null
+    }
+
+    /**
+     * 把 [input] 写到 [dest]，用于导入模组。
+     *
+     * 目标在别的应用数据目录里，普通写文件权限做不到，
+     * 所以交给 root/Shizuku 起的 `cat > 文件` 进程，边读边写，避免整个文件进内存。
+     */
+    fun writeFile(dest: String, input: InputStream): Boolean {
+        val command = "cat > \"$dest\""
+        rootWrite(command, input)?.let { return it }
+        return shizukuWrite(command, input) ?: false
+    }
+
+    private fun rootWrite(command: String, input: InputStream): Boolean? {
+        val process = try {
+            ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
+        } catch (t: Throwable) {
+            return null
+        }
+        return try {
+            input.copyTo(process.outputStream)
+            process.outputStream.close()
+            process.waitFor() == 0
+        } catch (t: Throwable) {
+            false
+        } finally {
+            runCatching { process.destroy() }
+        }
+    }
+
+    private fun shizukuWrite(command: String, input: InputStream): Boolean? = try {
+        if (!Shizuku.pingBinder()) {
+            null
+        } else {
+            val service = IShizukuService.Stub.asInterface(Shizuku.getBinder())
+            val process = service.newProcess(arrayOf("sh", "-c", command), null, null)
+            ParcelFileDescriptor.AutoCloseOutputStream(process.outputStream).use { output ->
+                input.copyTo(output)
+            }
+            process.waitFor() == 0
+        }
+    } catch (t: Throwable) {
+        false
     }
 }
