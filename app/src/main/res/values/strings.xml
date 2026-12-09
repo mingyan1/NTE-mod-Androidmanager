@@ -95,7 +95,7 @@
     <string name="current_mode_root">当前模式 Root</string>
     <string name="current_mode_shizuku">当前模式 Shizuku</string>
     <string name="settings_permissions">权限设置</string>
-    <string name="settings_permissions_summary">检测存储、通知与提权状态</string>
+    <string name="settings_permissions_summary">检测应用权限状态</string>
     <string name="mods_enabled">已启用</string>
     <string name="mods_disabled">未启用</string>
     <string name="mod_active">已生效</string>

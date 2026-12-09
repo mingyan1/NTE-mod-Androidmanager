@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -133,7 +134,7 @@ fun ModulesPager(
     }
 
     when (LocalUiMode.current) {
-        UiMode.Miuix -> ModulesScaffoldMiuix(onRefresh = onRefresh) {
+        UiMode.Miuix -> ModulesScaffoldMiuix {
             ModulesBody(
                 state = state,
                 category = category,
@@ -146,7 +147,7 @@ fun ModulesPager(
             )
         }
 
-        UiMode.Material -> ModulesScaffoldMaterial(onRefresh = onRefresh) {
+        UiMode.Material -> ModulesScaffoldMaterial {
             ModulesBody(
                 state = state,
                 category = category,
@@ -192,27 +193,18 @@ private fun rememberLauncherForActivityResultCompat(
 }
 
 @Composable
-private fun ModulesScaffoldMiuix(onRefresh: () -> Unit, content: @Composable () -> Unit) {
+private fun ModulesScaffoldMiuix(content: @Composable () -> Unit) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val barColor = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
 
     MiuixScaffold(
         topBar = {
-            Box {
-                BlurredBar(backdrop) {
-                    MiuixTopAppBar(
-                        title = stringResource(R.string.modules),
-                        color = barColor,
-                        scrollBehavior = scrollBehavior,
-                    )
-                }
-                RefreshButton(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 16.dp),
-                    dark = isInDarkTheme(),
-                    onClick = onRefresh,
+            BlurredBar(backdrop) {
+                MiuixTopAppBar(
+                    title = stringResource(R.string.modules),
+                    color = barColor,
+                    scrollBehavior = scrollBehavior,
                 )
             }
         },
@@ -224,7 +216,7 @@ private fun ModulesScaffoldMiuix(onRefresh: () -> Unit, content: @Composable () 
 }
 
 @Composable
-private fun ModulesScaffoldMaterial(onRefresh: () -> Unit, content: @Composable () -> Unit) {
+private fun ModulesScaffoldMaterial(content: @Composable () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     Scaffold(
         topBar = {
@@ -236,13 +228,6 @@ private fun ModulesScaffoldMaterial(onRefresh: () -> Unit, content: @Composable 
                 ),
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    RefreshButton(
-                        modifier = Modifier.padding(end = 12.dp),
-                        dark = isInDarkTheme(),
-                        onClick = onRefresh,
-                    )
-                },
             )
         },
     ) { paddingValues ->
@@ -250,6 +235,7 @@ private fun ModulesScaffoldMaterial(onRefresh: () -> Unit, content: @Composable 
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ModulesBody(
     state: ServiceUiState,
@@ -306,24 +292,32 @@ private fun ModulesBody(
             )
         }
 
-        if (list.isEmpty()) {
-            EmptyHint(
-                text = stringResource(
-                    when {
-                        !state.serviceRunning -> R.string.modules_empty_unauthorized
-                        category == 0 -> R.string.modules_empty
-                        else -> R.string.mods_disabled_empty
-                    }
-                ),
-                dark = dark,
-            )
-        } else {
+        PullToRefreshBox(
+            isRefreshing = state.loading,
+            onRefresh = { onRefresh() },
+            modifier = Modifier.fillMaxSize(),
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = bottomInnerPadding),
             ) {
-                items(list, key = { it.name }) { mod ->
-                    ModRow(mod = mod, active = category == 0, dark = dark, onClick = { onItemClick(mod) })
+                if (list.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyHint(
+                            text = stringResource(
+                                when {
+                                    !state.serviceRunning -> R.string.modules_empty_unauthorized
+                                    category == 0 -> R.string.modules_empty
+                                    else -> R.string.mods_disabled_empty
+                                }
+                            ),
+                            dark = dark,
+                        )
+                    }
+                } else {
+                    items(list, key = { it.name }) { mod ->
+                        ModRow(mod = mod, active = category == 0, dark = dark, onClick = { onItemClick(mod) })
+                    }
                 }
             }
         }
@@ -347,27 +341,6 @@ private fun CategoryChip(text: String, selected: Boolean, dark: Boolean, onClick
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(text = text, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-    }
-}
-
-/** 右上角刷新：和底栏一样的圆形模糊按钮。 */
-@Composable
-private fun RefreshButton(modifier: Modifier = Modifier, dark: Boolean, onClick: () -> Unit) {
-    val bg = if (dark) Color(0x33FFFFFF) else Color(0x1F000000)
-    val tint = if (dark) Color(0xFFE6E6EA) else Color(0xFF3B3B3F)
-    Box(
-        modifier = modifier
-            .size(52.dp)
-            .background(bg, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Refresh,
-            contentDescription = stringResource(R.string.modules_refresh),
-            tint = tint,
-            modifier = Modifier.size(28.dp),
-        )
     }
 }
 
