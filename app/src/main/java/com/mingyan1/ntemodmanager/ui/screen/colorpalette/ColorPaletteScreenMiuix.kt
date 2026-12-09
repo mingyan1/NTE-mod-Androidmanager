@@ -93,6 +93,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 @Composable
 fun ColorPaletteScreenMiuix(
     state: ColorPaletteUiState,
@@ -569,9 +575,11 @@ private fun ThemePreviewCardMiuix(
                         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        repeat(3) {
-                            PreviewBlockMiuix(
-                                color = if (it == 0) navSelectedColor else navUnselectedColor,
+                        repeat(3) { index ->
+                            Icon(
+                                imageVector = previewNavIcon(index),
+                                contentDescription = null,
+                                tint = if (index == 0) navSelectedColor else navUnselectedColor,
                                 modifier = Modifier.size(13.dp),
                             )
                         }
@@ -601,12 +609,13 @@ private fun ThemePreviewCardMiuix(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(3) {
-                            Box(
-                                modifier = Modifier
-                                    .size(13.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (it == 0) iconColor else textColor)
+                        repeat(3) { index ->
+                            PreviewNavItem(
+                                index = index,
+                                selectedColor = iconColor,
+                                unselectedColor = textColor,
+                                iconSize = 11.dp,
+                                labelSize = 5.sp,
                             )
                         }
                     }
@@ -632,12 +641,13 @@ private fun ThemePreviewCardMiuix(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(3) {
-                            Box(
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (it == 0) navSelectedColor else navUnselectedColor)
+                        repeat(3) { index ->
+                            PreviewNavItem(
+                                index = index,
+                                selectedColor = navSelectedColor,
+                                unselectedColor = navUnselectedColor,
+                                iconSize = 13.dp,
+                                labelSize = 6.sp,
                             )
                         }
                     }
@@ -658,3 +668,43 @@ private fun PreviewBlockMiuix(
             .background(color)
     )
 }
+
+@Composable
+private fun PreviewNavItem(
+    index: Int,
+    selectedColor: Color,
+    unselectedColor: Color,
+    iconSize: Dp,
+    labelSize: TextUnit,
+) {
+    val color = if (index == 0) selectedColor else unselectedColor
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = previewNavIcon(index),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(iconSize),
+        )
+        Text(
+            text = previewNavLabel(index),
+            color = color,
+            fontSize = labelSize,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun previewNavIcon(index: Int): ImageVector = when (index) {
+    0 -> Icons.Filled.Home
+    1 -> Icons.Rounded.Extension
+    else -> Icons.Filled.Settings
+}
+
+@Composable
+private fun previewNavLabel(index: Int): String = stringResource(
+    when (index) {
+        0 -> R.string.home
+        1 -> R.string.modules
+        else -> R.string.settings
+    }
+)
