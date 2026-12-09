@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KernelSUStyleUIKit"
+rootProject.name = "异环模组管理器"
 include(":app")
