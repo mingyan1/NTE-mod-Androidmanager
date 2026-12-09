@@ -265,7 +265,6 @@ private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
     val foreground = if (running) Color(0xFF1B7F3B) else Color(0xFFF72727)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
         color = background,
         contentColor = foreground,
         shape = MaterialTheme.shapes.large,

@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">NTE 模组管理器</string>
+    <string name="app_name" translatable="false">异环模组管理器</string>
     <string name="home_learn_more_url" translatable="false">https://github.com/chenaizhang/KernelSU-Style-UI-Kit</string>
     <string name="home_device_model">设备型号</string>
     <string name="home_android_version">Android 版本</string>
@@ -114,4 +114,5 @@
     <string name="mod_note_hint">给这个模组起个名字</string>
     <string name="mod_note_save">保存备注</string>
     <string name="service_title">服务</string>
+    <string name="modules_refresh_done">刷新成功</string>
 </resources>

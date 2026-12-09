@@ -322,8 +322,7 @@ private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.defaultColors(color = background, contentColor = foreground),
-        onClick = onClick,
-        showIndication = true,
+        showIndication = false,
     ) {
         Column(
             modifier = Modifier
@@ -353,8 +352,7 @@ private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
 private fun AuthChip(text: String, onClick: () -> Unit) {
     Card(
         colors = CardDefaults.defaultColors(color = Color(0xFFFFFFFF), contentColor = Color(0xFF1B7F3B)),
-        onClick = onClick,
-        showIndication = true,
+        showIndication = false,
     ) {
         Text(
             text = text,

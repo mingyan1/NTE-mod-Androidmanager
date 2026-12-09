@@ -3,7 +3,6 @@ package com.mingyan1.ntemodmanager.ui.screen.modules
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +67,7 @@ import com.mingyan1.ntemodmanager.ui.LocalUiMode
 import com.mingyan1.ntemodmanager.ui.UiMode
 import com.mingyan1.ntemodmanager.ui.navigation3.Navigator
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
+import com.mingyan1.ntemodmanager.ui.theme.isInDarkTheme
 import com.mingyan1.ntemodmanager.ui.util.BlurredBar
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
 import com.mingyan1.ntemodmanager.ui.viewmodel.ModEntry
@@ -127,10 +127,13 @@ fun ModulesPager(
     val onImport = { importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) }
 
     val list = if (category == 0) state.enabledMods else state.disabledMods
-    val onRefresh = viewModel::refresh
+    val onRefresh = {
+        viewModel.refresh()
+        Toast.makeText(context, R.string.modules_refresh_done, Toast.LENGTH_SHORT).show()
+    }
 
     when (LocalUiMode.current) {
-        UiMode.Miuix -> ModulesScaffoldMiuix() {
+        UiMode.Miuix -> ModulesScaffoldMiuix(onRefresh = onRefresh) {
             ModulesBody(
                 state = state,
                 category = category,
@@ -143,7 +146,7 @@ fun ModulesPager(
             )
         }
 
-        UiMode.Material -> ModulesScaffoldMaterial {
+        UiMode.Material -> ModulesScaffoldMaterial(onRefresh = onRefresh) {
             ModulesBody(
                 state = state,
                 category = category,
@@ -189,18 +192,27 @@ private fun rememberLauncherForActivityResultCompat(
 }
 
 @Composable
-private fun ModulesScaffoldMiuix(content: @Composable () -> Unit) {
+private fun ModulesScaffoldMiuix(onRefresh: () -> Unit, content: @Composable () -> Unit) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val barColor = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
 
     MiuixScaffold(
         topBar = {
-            BlurredBar(backdrop) {
-                MiuixTopAppBar(
-                    title = stringResource(R.string.modules),
-                    color = barColor,
-                    scrollBehavior = scrollBehavior,
+            Box {
+                BlurredBar(backdrop) {
+                    MiuixTopAppBar(
+                        title = stringResource(R.string.modules),
+                        color = barColor,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+                RefreshButton(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 16.dp),
+                    dark = isInDarkTheme(),
+                    onClick = onRefresh,
                 )
             }
         },
@@ -212,7 +224,7 @@ private fun ModulesScaffoldMiuix(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ModulesScaffoldMaterial(content: @Composable () -> Unit) {
+private fun ModulesScaffoldMaterial(onRefresh: () -> Unit, content: @Composable () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     Scaffold(
         topBar = {
@@ -224,6 +236,13 @@ private fun ModulesScaffoldMaterial(content: @Composable () -> Unit) {
                 ),
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    RefreshButton(
+                        modifier = Modifier.padding(end = 12.dp),
+                        dark = isInDarkTheme(),
+                        onClick = onRefresh,
+                    )
+                },
             )
         },
     ) { paddingValues ->
@@ -242,12 +261,12 @@ private fun ModulesBody(
     onItemClick: (ModEntry) -> Unit,
     bottomInnerPadding: Dp,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isInDarkTheme()
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CategoryChip(
@@ -263,8 +282,6 @@ private fun ModulesBody(
                 dark = dark,
                 onClick = { onSelectCategory(1) },
             )
-            Spacer(Modifier.weight(1f))
-            RefreshButton(dark = dark, onClick = onRefresh)
         }
 
         Row(
@@ -335,12 +352,12 @@ private fun CategoryChip(text: String, selected: Boolean, dark: Boolean, onClick
 
 /** 右上角刷新：和底栏一样的圆形模糊按钮。 */
 @Composable
-private fun RefreshButton(dark: Boolean, onClick: () -> Unit) {
-    val bg = if (dark) Color(0x33FFFFFF) else Color(0x14000000)
+private fun RefreshButton(modifier: Modifier = Modifier, dark: Boolean, onClick: () -> Unit) {
+    val bg = if (dark) Color(0x33FFFFFF) else Color(0x1F000000)
     val tint = if (dark) Color(0xFFE6E6EA) else Color(0xFF3B3B3F)
     Box(
-        modifier = Modifier
-            .size(36.dp)
+        modifier = modifier
+            .size(52.dp)
             .background(bg, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -349,7 +366,7 @@ private fun RefreshButton(dark: Boolean, onClick: () -> Unit) {
             imageVector = Icons.Rounded.Refresh,
             contentDescription = stringResource(R.string.modules_refresh),
             tint = tint,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(28.dp),
         )
     }
 }
@@ -470,7 +487,7 @@ private fun ModDialogBox(
     onDelete: () -> Unit,
 ) {
     var note by remember(state.name) { mutableStateOf(initialNote) }
-    val dark = isSystemInDarkTheme()
+    val dark = isInDarkTheme()
     val surface = if (dark) Color(0xFF1E1E22) else Color.White
     val onSurface = if (dark) Color(0xFFEDEDF0) else Color(0xFF1B1B1B)
     val hint = if (dark) Color(0xFF9A9AA2) else Color(0xFF6B6B70)
