@@ -44,6 +44,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.mingyan1.ntemodmanager.ui.component.AutoPermissionRequester
 import com.mingyan1.ntemodmanager.ui.component.bottombar.BottomBar
 import com.mingyan1.ntemodmanager.ui.component.bottombar.MainPagerState
 import com.mingyan1.ntemodmanager.ui.component.bottombar.SideRail
@@ -128,6 +129,9 @@ class MainActivity : ComponentActivity() {
                 LocalUiMode provides uiMode,
             ) {
                 TemplateTheme(appSettings = appSettings, uiMode = uiMode) {
+                    // 进软件时自动检查权限，缺什么就向系统申请
+                    AutoPermissionRequester()
+
                     val swipeDismiss = if (uiState.enableSwipeDismiss) {
                         if (LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) {
                             NavSwipeDirection.RightToLeft
