@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -308,6 +309,7 @@ fun SegmentedDropdownItem(
                     DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
                         items.forEachIndexed { index, text ->
                             SelectableDropdownMenuItem(
+                                modifier = Modifier.height(48.dp),
                                 text = { Text(text) },
                                 selected = index == safeIndex,
                                 onClick = {

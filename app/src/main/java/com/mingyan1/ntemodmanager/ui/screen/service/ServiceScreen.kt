@@ -70,6 +70,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Spacer
 @Composable
 fun ServiceScreen() {
     val navigator = LocalNavigator.current
@@ -289,17 +295,25 @@ private fun ServiceRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (granted) {
-            AssistChip(
-                onClick = { },
-                label = { Text(stringResource(R.string.permission_granted)) },
-                leadingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
+        Button(
+            onClick = onClick,
+            modifier = Modifier
+                .height(40.dp)
+                .widthIn(min = 116.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp),
+        ) {
+            Icon(
+                imageVector = if (granted) Icons.Default.CheckCircle else Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
             )
-        } else {
-            OutlinedButton(onClick = onClick) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                Text(stringResource(R.string.permission_grant_action))
-            }
+            Spacer(Modifier.size(6.dp))
+            Text(
+                text = stringResource(
+                    if (granted) R.string.permission_granted else R.string.permission_grant_action
+                ),
+                maxLines = 1,
+            )
         }
     }
 }

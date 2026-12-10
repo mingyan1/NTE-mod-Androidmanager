@@ -50,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -336,7 +337,8 @@ private fun CategoryChip(text: String, selected: Boolean, dark: Boolean, onClick
     }
     Box(
         modifier = Modifier
-            .background(bg, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(bg)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {

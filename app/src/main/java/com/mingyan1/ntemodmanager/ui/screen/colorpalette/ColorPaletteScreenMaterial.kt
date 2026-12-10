@@ -461,27 +461,24 @@ private fun ThemePreviewCard(
                         modifier = Modifier.padding(horizontal = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
+                        // 首页：服务状态细条 + 当前模式大卡片 + 信息卡片
                         PreviewBlock(
                             color = colorScheme.secondaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(40.dp * blockScale)
+                                .height(20.dp * blockScale)
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            repeat(2) {
-                                PreviewBlock(
-                                    color = colorScheme.surfaceContainerHighest,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(34.dp * blockScale)
-                                )
-                            }
-                        }
+                        PreviewBlock(
+                            color = colorScheme.secondaryContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(58.dp * blockScale)
+                        )
                         PreviewBlock(
                             color = colorScheme.surfaceContainerHighest,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp * blockScale)
+                                .height(50.dp * blockScale)
                         )
                     }
                 }
