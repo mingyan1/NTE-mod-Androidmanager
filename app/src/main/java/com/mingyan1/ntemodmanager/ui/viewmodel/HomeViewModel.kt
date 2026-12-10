@@ -46,6 +46,7 @@ class HomeViewModel : ViewModel() {
                 .getBoolean("check_update", true),
             latestVersionInfo = LatestVersionInfo(),
             currentAppVersionCode = appVersion.versionCode,
+            currentAppVersionName = appVersion.versionName,
             systemInfo = SystemInfo(
                 appVersion = "${appVersion.versionName} (${appVersion.versionCode})",
                 deviceModel = resolveDeviceName(),

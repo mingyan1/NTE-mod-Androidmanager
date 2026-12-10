@@ -59,6 +59,7 @@ fun AboutScreenMaterial(
         },
     ) { innerPadding ->
         LazyColumn(
+            userScrollEnabled = false,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)

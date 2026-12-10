@@ -357,6 +357,7 @@ private fun AboutContent(
 
         // Scrollable content
         LazyColumn(
+            userScrollEnabled = false,
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
