@@ -83,16 +83,47 @@ import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 
+import android.net.Uri
+import com.mingyan1.ntemodmanager.R
+import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 class MainActivity : ComponentActivity() {
 
     private val intentState = MutableStateFlow(0)
 
+    /** 从「打开方式 / 分享」进来的 zip，等界面就绪后自动导入。 */
+    private val pendingZip = MutableStateFlow<Uri?>(null)
+
     @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingZip.value = zipFrom(intent)
 
         setContent {
             val viewModel = viewModel<MainActivityViewModel>()
+            val serviceViewModel = viewModel<ServiceViewModel>()
+            val zipUri by pendingZip.collectAsStateWithLifecycle()
+            val appContext = androidx.compose.ui.platform.LocalContext.current
+            LaunchedEffect(zipUri) {
+                val uri = zipUri ?: return@LaunchedEffect
+                pendingZip.value = null
+                viewModel.setSelectedMainPage(1)
+                if (!serviceViewModel.uiState.value.serviceRunning) {
+                    android.widget.Toast.makeText(
+                        appContext,
+                        R.string.import_need_auth,
+                        android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                } else {
+                    serviceViewModel.importMod(uri) { imported ->
+                        val message = if (imported.isNotEmpty()) {
+                            appContext.getString(R.string.mod_import_done, imported.size)
+                        } else {
+                            appContext.getString(R.string.mod_import_empty)
+                        }
+                        android.widget.Toast.makeText(appContext, message, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val selectedMainPage by viewModel.selectedMainPage.collectAsStateWithLifecycle()
             val appSettings = uiState.appSettings
@@ -177,9 +208,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun zipFrom(intent: Intent?): Uri? {
+        if (intent == null) return null
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            else -> null
+        } ?: return null
+        val name = uri.lastPathSegment.orEmpty()
+        return if (name.endsWith(".zip", ignoreCase = true)) uri else null
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        pendingZip.value = zipFrom(intent)
         // Increment intentState to trigger LaunchedEffect re-execution
         intentState.value += 1
     }
