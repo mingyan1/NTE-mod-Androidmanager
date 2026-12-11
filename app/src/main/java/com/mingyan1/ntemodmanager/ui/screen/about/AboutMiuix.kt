@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.onEach
 import com.mingyan1.ntemodmanager.R
+import com.mingyan1.ntemodmanager.ui.component.GlassBackButton
 import com.mingyan1.ntemodmanager.ui.component.miuix.effect.BgEffectBackground
 import com.mingyan1.ntemodmanager.ui.component.miuix.effect.ColorBlendToken
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
@@ -129,19 +130,12 @@ fun AboutScreenMiuix(
                         alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f),
                     ),
                     navigationIcon = {
-                        IconButton(
-                            onClick = actions.onBack
-                        ) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            Icon(
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground
-                            )
-                        }
+                        GlassBackButton(
+                            onClick = actions.onBack,
+                            backdrop = barBlurBackdrop,
+                            modifier = Modifier.padding(start = 6.dp),
+                            tint = colorScheme.onBackground,
+                        )
                     },
                 )
             }

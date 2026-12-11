@@ -3,6 +3,7 @@ package com.mingyan1.ntemodmanager.ui.screen.permission
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,10 +56,12 @@ import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.permission.PermissionManager
 import com.mingyan1.ntemodmanager.ui.LocalUiMode
 import com.mingyan1.ntemodmanager.ui.UiMode
+import com.mingyan1.ntemodmanager.ui.component.GlassBackButton
 import com.mingyan1.ntemodmanager.ui.navigation3.LocalNavigator
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
 import com.mingyan1.ntemodmanager.ui.util.BlurredBar
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -130,13 +133,12 @@ private fun PermissionScreenMiuix(
                     color = barColor,
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
-                        MiuixIconButton(onClick = onBack) {
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
+                        GlassBackButton(
+                            onClick = onBack,
+                            backdrop = backdrop,
+                            modifier = Modifier.padding(start = 6.dp),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
                     },
                 )
             }
@@ -144,30 +146,34 @@ private fun PermissionScreenMiuix(
         popupHost = { },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-            overscrollEffect = null,
-        ) {
-            item {
-                MiuixCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                    PermissionRowMiuix(
-                        title = stringResource(R.string.permission_storage),
-                        granted = storage,
-                        icon = Icons.Default.Folder,
-                        onClick = onStorage,
-                    )
-                    PermissionRowMiuix(
-                        title = stringResource(R.string.permission_notification),
-                        granted = notification,
-                        icon = Icons.Default.Notifications,
-                        onClick = onNotification,
-                    )
+        // 和「服务」页一样：backdrop 必须挂到内容上，否则顶栏玻璃返回键采样到空图层，
+        // 40% 的浅色底压上去会变成一块深灰圆饼。
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+                overscrollEffect = null,
+            ) {
+                item {
+                    MiuixCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                        PermissionRowMiuix(
+                            title = stringResource(R.string.permission_storage),
+                            granted = storage,
+                            icon = Icons.Default.Folder,
+                            onClick = onStorage,
+                        )
+                        PermissionRowMiuix(
+                            title = stringResource(R.string.permission_notification),
+                            granted = notification,
+                            icon = Icons.Default.Notifications,
+                            onClick = onNotification,
+                        )
+                    }
                 }
             }
         }
@@ -208,6 +214,7 @@ private fun PermissionScreenMaterial(
     onBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     LaunchedEffect(Unit) {
         scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
     }
@@ -217,9 +224,11 @@ private fun PermissionScreenMaterial(
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.permission_section)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
+                    GlassBackButton(
+                        onClick = onBack,
+                        backdrop = backdrop,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -235,6 +244,7 @@ private fun PermissionScreenMaterial(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(16.dp)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
         ) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -6,6 +6,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,9 +17,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,25 +31,23 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.permission.PermissionState
 import com.mingyan1.ntemodmanager.ui.component.WarningLevel
@@ -69,10 +70,8 @@ fun HomePagerMaterial(
     actions: HomeActions,
     bottomInnerPadding: Dp,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-
     Scaffold(
-        topBar = { TopBar(scrollBehavior = scrollBehavior) },
+        topBar = { TopBar() },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ) { innerPadding ->
         val serviceViewModel = viewModel<ServiceViewModel>()
@@ -81,8 +80,7 @@ fun HomePagerMaterial(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState(), overscrollEffect = null)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -130,9 +128,8 @@ private fun UpdateCard(state: HomeUiState, actions: HomeActions) {
 }
 
 @Composable
-private fun TopBar(
-    scrollBehavior: TopAppBarScrollBehavior? = null
-) {
+private fun TopBar() {
+    // 大标题顶栏，scrollBehavior = null 时为固定展开状态：不随下拉放大 / 上滑收起
     LargeFlexibleTopAppBar(
         title = { Text(stringResource(R.string.app_name)) },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -140,7 +137,6 @@ private fun TopBar(
             scrolledContainerColor = MaterialTheme.colorScheme.surface
         ),
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        scrollBehavior = scrollBehavior
     )
 }
 
@@ -155,6 +151,7 @@ private fun PermissionCard(
     val contentColor = MaterialTheme.colorScheme.contentColorFor(containerColor)
     val title = currentModeText(service)
 
+    // 与 Miuix 的授权大卡片同尺寸：22sp 主标题 + 右侧大图标
     Surface(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -162,24 +159,36 @@ private fun PermissionCard(
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,
     ) {
-        ListItem(
-            leadingContent = {
+        // 与 Miuix 卡片逐项对齐：22sp 半粗标题 + 右下角 110dp 大图标同偏移
+        Box {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset(27.dp, 31.dp),
+                contentAlignment = Alignment.BottomEnd,
+            ) {
                 Icon(
+                    modifier = Modifier.size(110.dp),
                     imageVector =
                         if (service.serviceRunning) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
                     contentDescription = title,
+                    tint = contentColor,
                 )
-            },
-            verticalAlignment = Alignment.CenterVertically,
-            colors = ListItemDefaults.colors(
-                containerColor = Color.Transparent,
-                contentColor = contentColor,
-                leadingContentColor = contentColor,
-                supportingContentColor = contentColor.copy(alpha = 0.7f),
-            ),
-            elevation = ListItemDefaults.elevation(),
-            content = { Text(title, style = MaterialTheme.typography.titleMediumEmphasized) },
-        )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp, 14.dp),
+                contentAlignment = Alignment.TopStart,
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor,
+                )
+            }
+        }
     }
 }
 
@@ -238,24 +247,54 @@ private fun LearnMoreCard(onOpenUrl: (String) -> Unit) {
 
 @Composable
 private fun InfoCard(systemInfo: SystemInfo) {
+    // 纯展示，不做成可点击控件：点上去没有任何反馈；两行合并在同一张卡里，中间不留缝
     @Composable
     fun InfoCardItem(icon: ImageVector, label: String, content: String) {
-        SegmentedListItem(
-            headlineContent = { Text(label, style = MaterialTheme.typography.bodyLarge) },
-            leadingContent = { Icon(icon, contentDescription = null) },
-            supportingContent = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 16.dp),
+            ) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = content,
+                    modifier = Modifier.padding(top = 2.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            },
-        )
+            }
+        }
     }
-    SegmentedColumn(content = listOf(
-        { InfoCardItem(Icons.Filled.Smartphone, stringResource(R.string.home_device_model), systemInfo.deviceModel) },
-        { InfoCardItem(Icons.Filled.Android, stringResource(R.string.home_android_version), systemInfo.androidVersion) },
-    ))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+            InfoCardItem(
+                Icons.Filled.Smartphone,
+                stringResource(R.string.home_device_model),
+                systemInfo.deviceModel,
+            )
+            InfoCardItem(
+                Icons.Filled.Android,
+                stringResource(R.string.home_android_version),
+                systemInfo.androidVersion,
+            )
+        }
+    }
 }
 
 @Composable
@@ -271,9 +310,11 @@ private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = stringResource(
-                    if (running) R.string.service_started else R.string.service_not_started
-                ),
+                text = when {
+                    running -> stringResource(R.string.service_started)
+                    !service.checked -> stringResource(R.string.service_checking)
+                    else -> stringResource(R.string.service_not_started)
+                },
                 color = foreground,
             )
             if (!running) {

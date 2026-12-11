@@ -26,9 +26,31 @@ object ShellExecutor {
         return ShellResult(-1, "")
     }
 
+    /** 上一次确认的结果缓存，避免每次进页面都跑 su 造成 1 秒闪烁。 */
+    @Volatile
+    private var cachedRoot: Boolean? = null
+    @Volatile
+    private var cachedRootAt = 0L
+
     fun hasRoot(): Boolean {
-        val result = rootExec("id") ?: return false
-        return result.ok && result.output.contains("uid=0")
+        val now = System.currentTimeMillis()
+        cachedRoot?.let { if (now - cachedRootAt < 60_000) return it }
+        val granted = runCatching {
+            val result = rootExec("id") ?: return@runCatching false
+            result.ok && result.output.contains("uid=0")
+        }.getOrDefault(false)
+        cachedRoot = granted
+        cachedRootAt = now
+        return granted
+    }
+
+    /** 启动时预检一次 root，界面就能立刻拿到结果。 */
+    fun warmUp() {
+        kotlin.concurrent.thread(isDaemon = true) { runCatching { hasRoot() } }
+    }
+
+    fun invalidateCache() {
+        cachedRoot = null
     }
 
     fun shizukuAlive(): Boolean = try {

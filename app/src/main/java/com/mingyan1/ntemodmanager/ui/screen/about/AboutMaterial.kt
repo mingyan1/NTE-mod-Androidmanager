@@ -33,10 +33,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mingyan1.ntemodmanager.R
+import com.mingyan1.ntemodmanager.ui.component.GlassBackButton
 import com.mingyan1.ntemodmanager.ui.component.material.ExpressiveScaffold
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedColumn
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedListItem
-import com.mingyan1.ntemodmanager.ui.component.material.TopBarBackButton
+import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
+import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import com.mingyan1.ntemodmanager.ui.component.material.expressiveTopAppBarColors
 
 @Composable
@@ -45,13 +48,18 @@ fun AboutScreenMaterial(
     actions: AboutScreenActions,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
 
     ExpressiveScaffold(
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text(state.title) },
                 navigationIcon = {
-                    TopBarBackButton(onClick = actions.onBack)
+                    GlassBackButton(
+                        onClick = actions.onBack,
+                        backdrop = backdrop,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 },
                 colors = expressiveTopAppBarColors(),
                 scrollBehavior = scrollBehavior
@@ -64,6 +72,7 @@ fun AboutScreenMaterial(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
         ) {
             item {
                 Column(

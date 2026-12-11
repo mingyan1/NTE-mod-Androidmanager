@@ -67,6 +67,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import com.mingyan1.ntemodmanager.R
+import com.mingyan1.ntemodmanager.ui.component.GlassBackButton
 import com.mingyan1.ntemodmanager.ui.component.bottombar.useNavigationRail
 import com.mingyan1.ntemodmanager.ui.component.miuix.ScaleDialog
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
@@ -120,19 +121,12 @@ fun ColorPaletteScreenMiuix(
                     color = barColor,
                     title = stringResource(R.string.settings_theme),
                     navigationIcon = {
-                        IconButton(
-                            onClick = actions.onBack
-                        ) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            Icon(
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground
-                            )
-                        }
+                        GlassBackButton(
+                            onClick = actions.onBack,
+                            backdrop = backdrop,
+                            modifier = Modifier.padding(start = 6.dp),
+                            tint = colorScheme.onBackground,
+                        )
                     },
                     scrollBehavior = scrollBehavior,
                 )
@@ -546,23 +540,24 @@ private fun ThemePreviewCardMiuix(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             // 首页：服务状态细条 + 当前模式大卡片 + 信息卡片
+                            // 高度按主页真实比例 52 : 110 : 150 折算，总和不变
                             PreviewBlockMiuix(
                                 color = accentCardColor,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(22.dp * blockScale)
+                                    .height(24.dp * blockScale)
                             )
                             PreviewBlockMiuix(
                                 color = accentCardColor,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(64.dp * blockScale)
+                                    .height(50.dp * blockScale)
                             )
                             PreviewBlockMiuix(
                                 color = cardColor,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(56.dp * blockScale)
+                                    .height(68.dp * blockScale)
                             )
                         }
                     }

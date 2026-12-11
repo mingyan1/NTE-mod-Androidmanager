@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mingyan1.ntemodmanager.shell.ModRepository
 import com.mingyan1.ntemodmanager.shell.ShellExecutor
-import com.mingyan1.ntemodmanager.templateApp
 import android.content.Context
 import com.mingyan1.ntemodmanager.templateApp
 import rikka.shizuku.Shizuku
@@ -34,6 +34,8 @@ data class ServiceUiState(
     val enabledMods: List<ModEntry> = emptyList(),
     val disabledMods: List<ModEntry> = emptyList(),
     val busy: Boolean = false,
+    /** 首次检测是否已经跑过，未跑过时界面不显示「未授权」。 */
+    val checked: Boolean = false,
 ) {
     /** 有任意一种提权就可以读写模组目录。 */
     val serviceRunning: Boolean get() = rootGranted || shizukuGranted
@@ -46,11 +48,19 @@ class ServiceViewModel : ViewModel() {
 
     private var refreshJob: Job? = null
 
+    private fun publish(state: ServiceUiState) {
+        // readState() 读的是真实结果，走到这里说明首轮检测已完成
+        _uiState.value = state.copy(checked = true)
+    }
+
     private val permissionListener =
         Shizuku.OnRequestPermissionResultListener { _, _ -> refresh() }
 
     init {
         runCatching { Shizuku.addRequestPermissionResultListener(permissionListener) }
+        // 进入应用就先算一次，避免首页短暂显示「服务未启动」
+        ShellExecutor.warmUp()
+        refresh()
     }
 
     override fun onCleared() {
@@ -58,12 +68,26 @@ class ServiceViewModel : ViewModel() {
         super.onCleared()
     }
 
-    fun refresh() {
+    /**
+     * [showLoading] 只有手动下拉刷新才置 true，这样从别的页面切回来不会闪刷新动画。
+     * [onDone] 在刷新动画收起之后再回调，界面据此出「刷新成功」提示。
+     */
+    fun refresh(
+        showLoading: Boolean = false,
+        onDone: (() -> Unit)? = null,
+    ) {
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(loading = true)
+            if (showLoading) {
+                _uiState.value = _uiState.value.copy(loading = true)
+            }
             val state = withContext(Dispatchers.IO) { readState() }
-            _uiState.value = state.copy(loading = false)
+            publish(state.copy(loading = false, checked = true))
+            if (onDone != null) {
+                // 等下拉刷新的收录动画走完再提示
+                delay(450)
+                onDone()
+            }
         }
     }
 
@@ -82,32 +106,68 @@ class ServiceViewModel : ViewModel() {
     /** root 授权由系统 su 弹窗完成，这里只是重新检测。 */
     fun checkRoot() = refresh()
 
+    /**
+     * 等提权就绪：启动瞬间 Shizuku 的 binder 可能还没连上，
+     * 直接读状态会误判成「没授权」，所以这里轮询几秒。
+     */
+    suspend fun awaitAuthorization(timeoutMs: Long = 2000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val ok = withContext(Dispatchers.IO) {
+                ShellExecutor.hasRoot() || ShellExecutor.shizukuGranted()
+            }
+            if (ok) {
+                refresh()
+                return true
+            }
+            // Shizuku 已运行但本应用还没被授权时，顺手发起申请
+            runCatching {
+                if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != 0) {
+                    Shizuku.requestPermission(REQUEST_CODE)
+                }
+            }
+            delay(150)
+        }
+        refresh()
+        return false
+    }
+
     fun disableMod(name: String) = mutate { ModRepository.disable(name) }
 
     fun enableMod(name: String) = mutate { ModRepository.enable(name) }
 
     fun deleteMod(name: String, enabled: Boolean) = mutate { ModRepository.delete(name, enabled) }
 
-    fun importMod(uri: Uri, onDone: (List<String>) -> Unit = {}) {
+    fun importMod(uri: Uri, onDone: (ModRepository.ImportResult) -> Unit = {}) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(busy = true)
-            val imported = withContext(Dispatchers.IO) { ModRepository.importZip(uri) }
-            _uiState.value = readState()
-            onDone(imported)
+            val result = withContext(Dispatchers.IO) { ModRepository.importZip(uri) }
+            publish(withContext(Dispatchers.IO) { readState() })
+            // 这里只同步状态，不通知模组页刷新：
+            // 刷新要等备注弹窗关掉（保存或取消）之后再做，
+            // 由 handleImportResult 在弹窗关闭回调里触发。
+            onDone(result)
         }
     }
 
+    /**
+     * 处理同名冲突：[replace] 为 true 时用新导入的文件覆盖，否则直接启用未启用的那份。
+     *
+     * 替换必须「先导入、成功了再删旧 zip」：反过来的话导入一失败就白丢一份模组。
+     */
     private fun mutate(block: () -> Boolean) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(busy = true)
             withContext(Dispatchers.IO) { block() }
-            _uiState.value = readState()
+            publish(withContext(Dispatchers.IO) { readState() })
         }
     }
 
     fun setNote(name: String, note: String) {
         notes.edit().putString(name, note).apply()
-        _uiState.value = readState()
+        viewModelScope.launch {
+            publish(withContext(Dispatchers.IO) { readState() })
+        }
     }
 
     fun noteOf(name: String): String = notes.getString(name, "").orEmpty()
@@ -116,10 +176,13 @@ class ServiceViewModel : ViewModel() {
         templateApp.getSharedPreferences("mod_notes", Context.MODE_PRIVATE)
     }
 
+    /** 有备注的排在前面，其余按名字排。 */
     private fun entries(list: List<Pair<String, Long>>): List<ModEntry> =
-        list.sortedBy { it.first }.map { (name, size) ->
-            ModEntry(name = name, size = size, note = noteOf(name))
-        }
+        list.map { (name, size) -> ModEntry(name = name, size = size, note = noteOf(name)) }
+            .sortedWith(
+                compareByDescending<ModEntry> { it.note.isNotBlank() }
+                    .thenBy { it.name.lowercase() }
+            )
 
     private fun readState(): ServiceUiState {
         val root = ShellExecutor.hasRoot()

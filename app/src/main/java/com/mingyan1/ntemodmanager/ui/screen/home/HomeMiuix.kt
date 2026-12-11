@@ -63,7 +63,6 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -81,7 +80,8 @@ fun HomePagerMiuix(
     actions: HomeActions,
     bottomInnerPadding: Dp,
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
+    // 顶栏固定高度：下拉不放大、上滑不收起
+    val scrollBehavior = MiuixScrollBehavior(canScroll = { false })
     val enableBlur = LocalEnableBlur.current
     val backdrop = rememberBlurBackdrop(enableBlur)
     val blurActive = backdrop != null
@@ -105,7 +105,6 @@ fun HomePagerMiuix(
                 modifier = Modifier
                     .fillMaxHeight()
                     .scrollEndHaptic()
-                    .overScrollVertical()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
@@ -169,9 +168,8 @@ private fun PermissionCardMiuix(
     onClick: () -> Unit,
 ) {
     val requiredGranted = service.serviceRunning
-    val iconColor = if (requiredGranted) Color(0xFF36D167) else Color(0xFFF72727)
-    val containerColor = if (requiredGranted) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
-    val textColor = Color(0xFF111111)
+    val (containerColor, textColor) = authCardColors(requiredGranted)
+    val iconColor = textColor
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -226,11 +224,12 @@ private fun TopBar(
     backdrop: LayerBackdrop?,
     barColor: Color,
 ) {
+    // 大标题顶栏：canScroll = false 保证下拉不放大、上滑不收起
     BlurredBar(backdrop) {
         TopAppBar(
             color = barColor,
             title = stringResource(R.string.app_name),
-            scrollBehavior = scrollBehavior
+            scrollBehavior = scrollBehavior,
         )
     }
 }
@@ -317,8 +316,7 @@ private fun InfoCard(systemInfo: SystemInfo) {
 @Composable
 private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
     val running = service.serviceRunning
-    val background = if (running) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
-    val foreground = if (running) Color(0xFF1B7F3B) else Color(0xFFF72727)
+    val (background, foreground) = serviceStatusColors(running)
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.defaultColors(color = background, contentColor = foreground),
@@ -330,9 +328,11 @@ private fun ServiceStatusCard(service: ServiceUiState, onClick: () -> Unit) {
                 .padding(16.dp),
         ) {
             Text(
-                text = stringResource(
-                    if (running) R.string.service_started else R.string.service_not_started
-                ),
+                text = when {
+                    running -> stringResource(R.string.service_started)
+                    !service.checked -> stringResource(R.string.service_checking)
+                    else -> stringResource(R.string.service_not_started)
+                },
                 color = foreground,
                 fontSize = 14.sp,
             )

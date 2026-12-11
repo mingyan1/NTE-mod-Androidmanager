@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -58,6 +59,7 @@ import com.mingyan1.ntemodmanager.ui.screen.about.AboutScreen
 import com.mingyan1.ntemodmanager.ui.screen.colorpalette.ColorPaletteScreen
 import com.mingyan1.ntemodmanager.ui.screen.home.HomePager
 import com.mingyan1.ntemodmanager.ui.screen.modules.ModulesPager
+import com.mingyan1.ntemodmanager.ui.screen.modules.PendingNoteDialog
 import com.mingyan1.ntemodmanager.ui.screen.permission.PermissionScreen
 import com.mingyan1.ntemodmanager.ui.screen.service.ServiceScreen
 import com.mingyan1.ntemodmanager.ui.screen.settings.SettingPager
@@ -66,6 +68,9 @@ import com.mingyan1.ntemodmanager.ui.theme.LocalColorMode
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableFloatingBottomBar
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableFloatingBottomBarBlur
+import com.mingyan1.ntemodmanager.ui.util.AppToast
+import com.mingyan1.ntemodmanager.ui.util.AppToastHost
+import com.mingyan1.ntemodmanager.ui.util.handleImportResult
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
 import com.mingyan1.ntemodmanager.ui.util.rememberContentReady
 import com.mingyan1.ntemodmanager.ui.viewmodel.MainActivityViewModel
@@ -85,42 +90,39 @@ import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 
 import android.net.Uri
 import com.mingyan1.ntemodmanager.R
+import com.mingyan1.ntemodmanager.ui.viewmodel.ImportRequest
+import com.mingyan1.ntemodmanager.ui.viewmodel.PageRequest
+import com.mingyan1.ntemodmanager.ui.viewmodel.PendingModNote
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 class MainActivity : ComponentActivity() {
-
-    private val intentState = MutableStateFlow(0)
-
-    /** 从「打开方式 / 分享」进来的 zip，等界面就绪后自动导入。 */
-    private val pendingZip = MutableStateFlow<Uri?>(null)
 
     @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingZip.value = zipFrom(intent)
+        // 冷启动带来的 zip 先塞进队列，界面起来后统一处理。
+        // 只在首次创建时消费一次：进程被杀后系统会用同一个 intent 重建 Activity，
+        // 那时 uri 的临时读权限已经失效，再导一次只会得到「压缩包里没有…」的假提示。
+        if (savedInstanceState == null) {
+            zipFrom(intent)?.let { uri ->
+                ImportRequest.send(uri)
+                setIntent(Intent())
+            }
+        }
 
         setContent {
             val viewModel = viewModel<MainActivityViewModel>()
             val serviceViewModel = viewModel<ServiceViewModel>()
-            val zipUri by pendingZip.collectAsStateWithLifecycle()
+            val pendingMod by PendingModNote.name.collectAsStateWithLifecycle()
             val appContext = androidx.compose.ui.platform.LocalContext.current
-            LaunchedEffect(zipUri) {
-                val uri = zipUri ?: return@LaunchedEffect
-                pendingZip.value = null
-                viewModel.setSelectedMainPage(1)
-                if (!serviceViewModel.uiState.value.serviceRunning) {
-                    android.widget.Toast.makeText(
-                        appContext,
-                        R.string.import_need_auth,
-                        android.widget.Toast.LENGTH_LONG,
-                    ).show()
-                } else {
-                    serviceViewModel.importMod(uri) { imported ->
-                        val message = if (imported.isNotEmpty()) {
-                            appContext.getString(R.string.mod_import_done, imported.size)
-                        } else {
-                            appContext.getString(R.string.mod_import_empty)
-                        }
-                        android.widget.Toast.makeText(appContext, message, android.widget.Toast.LENGTH_LONG).show()
+            LaunchedEffect(Unit) {
+                ImportRequest.flow.collect { uri ->
+                    // 刚启动时 Shizuku 的 binder 还没连上，先等授权检测完再导入
+                    if (!serviceViewModel.awaitAuthorization()) {
+                        AppToast.show(appContext.getString(R.string.import_need_auth))
+                        return@collect
+                    }
+                    serviceViewModel.importMod(uri) { result ->
+                        handleImportResult(appContext, uri, result)
                     }
                 }
             }
@@ -203,6 +205,22 @@ class MainActivity : ComponentActivity() {
                         UiMode.Material -> androidx.compose.material3.Scaffold { navDisplay() }
                         UiMode.Miuix -> Scaffold { navDisplay() }
                     }
+
+                    // 统一的提示条，自己画，不带应用图标
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        AppToastHost()
+                    }
+
+                    // 刚导入的模组在这里弹备注框，不依赖模块页是否已组合
+                    PendingNoteDialog(
+                        name = pendingMod,
+                        noteOf = serviceViewModel::noteOf,
+                        onSaveNote = { name, note ->
+                            serviceViewModel.setNote(name, note)
+                            PendingModNote.close(name)
+                        },
+                        onDismiss = { PendingModNote.cancel() },
+                    )
                 }
             }
         }
@@ -222,9 +240,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingZip.value = zipFrom(intent)
-        // Increment intentState to trigger LaunchedEffect re-execution
-        intentState.value += 1
+        // 应用已经开着时再分享进来，同样走队列
+        zipFrom(intent)?.let(ImportRequest::send)
     }
 }
 
@@ -261,6 +278,16 @@ fun MainScreen(
     val settledPage = mainPagerState.pagerState.settledPage
     LaunchedEffect(settledPage) {
         onPageChanged(settledPage)
+    }
+
+    // 别处（例如外部导入成功）要求切页时，让已创建的 Pager 自己滚过去
+    val requestedPage by PageRequest.page.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedPage) {
+        val target = requestedPage ?: return@LaunchedEffect
+        PageRequest.consume()
+        if (target in 0 until MainPagerConfig.PAGE_COUNT) {
+            mainPagerState.animateToPage(target)
+        }
     }
 
     val currentPage = mainPagerState.pagerState.currentPage

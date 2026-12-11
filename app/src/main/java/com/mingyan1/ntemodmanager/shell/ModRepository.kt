@@ -109,20 +109,44 @@ object ModRepository {
     }
 
     /**
+     * 导入结果：[imported] 是写进游戏目录的模组名，[duplicates] 是写文件失败、没能落地的。
+     * [failed] 表示压缩包本身读不了（不是标准 zip、损坏、或 uri 权限已失效），
+     * 这种情况不能报成「里面没有 pak/ucas/utoc」，否则用户会以为文件丢了。
+     */
+    data class ImportResult(
+        val imported: List<String> = emptyList(),
+        val duplicates: List<String> = emptyList(),
+        val failed: Boolean = false,
+    )
+
+    /**
      * 从压缩包导入：递归找 pak/ucas/utoc（压缩包里的子目录也会被找到），
      * 按文件名写进 ~mods 目录。
+     *
+     * 同名一律直接覆盖：已启用目录里的旧文件被新文件替换；如果「未启用」目录里
+     * 还有同名 zip，也一并删掉，避免留下一个旧版本在列表里重复出现。
      */
-    fun importZip(uri: Uri): List<String> {
+    fun importZip(uri: Uri): ImportResult {
         val cache = File(templateApp.cacheDir, "mod_import.zip")
+        cache.delete()
         runCatching {
             templateApp.contentResolver.openInputStream(uri)?.use { input ->
                 cache.outputStream().use { output -> input.copyTo(output) }
-            }
-        }.onFailure { return emptyList() }
+            } ?: error("openInputStream returned null")
+        }.onFailure {
+            cache.delete()
+            return ImportResult(failed = true)
+        }
 
+        val disabled = listDisabled().map { it.first }.toSet()
         val imported = mutableListOf<String>()
+        val duplicates = mutableListOf<String>()
+
+        var broken = false
         runCatching {
             ZipFile(cache).use { zip ->
+                // 先按模组名分组，才能判断整组文件是否都还没装
+                val groups = linkedMapOf<String, MutableList<ZipEntry>>()
                 zip.entries().asSequence()
                     .filterNot { it.isDirectory }
                     .filter { entry ->
@@ -132,17 +156,35 @@ object ModRepository {
                     .forEach { entry ->
                         val fileName = entry.name.substringAfterLast('/')
                         if (fileName.isEmpty()) return@forEach
+                        val base = fileName.substringBeforeLast('.')
+                        if (base.isEmpty()) return@forEach
+                        groups.getOrPut(base) { mutableListOf() }.add(entry)
+                    }
+
+                groups.forEach { (base, entries) ->
+                    var any = false
+                    entries.forEach { entry ->
+                        val fileName = entry.name.substringAfterLast('/')
                         zip.getInputStream(entry).use { input ->
-                            if (ShellExecutor.writeFile("$MODS_DIR/$fileName", input)) {
-                                val base = fileName.substringBeforeLast('.')
-                                if (base !in imported) imported.add(base)
-                            }
+                            if (ShellExecutor.writeFile("$MODS_DIR/$fileName", input)) any = true
                         }
                     }
+                    if (any) {
+                        // 新文件已经落地，旧的未启用副本就没用了，删掉免得列表里出现两份
+                        if (base in disabled) delete(base, enabled = false)
+                        imported.add(base)
+                    } else {
+                        duplicates.add(base)
+                    }
+                }
             }
-        }
+        }.onFailure { broken = true }
         cache.delete()
-        return imported
+        return ImportResult(
+            imported = imported,
+            duplicates = duplicates,
+            failed = broken,
+        )
     }
 
     /** 读取目录里的模组：zipped=true 时按 <名字>.zip 解析，否则按文件后缀聚合。 */

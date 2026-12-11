@@ -1,6 +1,5 @@
 package com.mingyan1.ntemodmanager.ui.screen.modules
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,16 +70,20 @@ import com.mingyan1.ntemodmanager.ui.UiMode
 import com.mingyan1.ntemodmanager.ui.navigation3.Navigator
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
 import com.mingyan1.ntemodmanager.ui.theme.isInDarkTheme
+import com.mingyan1.ntemodmanager.ui.util.AppToast
 import com.mingyan1.ntemodmanager.ui.util.BlurredBar
+import com.mingyan1.ntemodmanager.ui.util.handleImportResult
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
 import com.mingyan1.ntemodmanager.ui.viewmodel.ModEntry
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
+import com.mingyan1.ntemodmanager.ui.viewmodel.ModListRefresh
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val ModRowHeight = 88.dp
@@ -109,20 +113,18 @@ fun ModulesPager(
         onPauseOrDispose { }
     }
 
+    // 导入成功（无论内部还是外部分享进来）都让模组页刷新一次
+    val refreshVersion by ModListRefresh.version.collectAsStateWithLifecycle()
+    LaunchedEffect(refreshVersion) {
+        if (refreshVersion > 0) viewModel.refresh(showLoading = true)
+    }
+
     val importLauncher = rememberLauncherForActivityResultCompat { uri ->
         if (uri != null) {
-            Toast.makeText(context, R.string.mod_import_running, Toast.LENGTH_SHORT).show()
-            viewModel.importMod(uri) { imported ->
-                val message = if (imported.isNotEmpty()) {
-                    context.getString(R.string.mod_import_done, imported.size)
-                } else {
-                    context.getString(R.string.mod_import_empty)
-                }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                if (imported.isNotEmpty()) {
-                    category = 0
-                    dialog = ModDialogState(imported.first(), enabled = true, noteOnly = true)
-                }
+            AppToast.show(context.getString(R.string.mod_import_running))
+            viewModel.importMod(uri) { result ->
+                if (result.imported.isNotEmpty()) category = 0
+                handleImportResult(context, uri, result)
             }
         }
     }
@@ -130,8 +132,10 @@ fun ModulesPager(
 
     val list = if (category == 0) state.enabledMods else state.disabledMods
     val onRefresh = {
-        viewModel.refresh()
-        Toast.makeText(context, R.string.modules_refresh_done, Toast.LENGTH_SHORT).show()
+        // 只有手动下拉才显示刷新动画；等动画收录完再提示
+        viewModel.refresh(showLoading = true) {
+            AppToast.show(context.getString(R.string.modules_refresh_done))
+        }
     }
 
     when (LocalUiMode.current) {
@@ -212,7 +216,13 @@ private fun ModulesScaffoldMiuix(content: @Composable () -> Unit) {
         popupHost = { },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) { content() }
+        // 顶栏在 backdrop 可用时是透明的，内容必须挂上 backdrop 才会真的模糊，
+        // 否则列表会直接从标题底下穿过去。
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+        ) { content() }
     }
 }
 
@@ -451,6 +461,29 @@ private fun formatSize(bytes: Long): String {
     val mib = bytes / 1024.0 / 1024.0
     return if (mib >= 1024) String.format("%.2f GiB", mib / 1024) else String.format("%.1f MiB", mib)
 }
+
+/**
+ * 刚导入完的备注弹窗。放在 Activity 层级渲染，
+ * 这样不管当前停在哪一页、模块页有没有组合过，都能弹出来。
+ */
+@Composable
+fun PendingNoteDialog(
+    name: String?,
+    noteOf: (String) -> String,
+    onSaveNote: (String, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (name == null) return
+    ModDialogBox(
+        state = ModDialogState(name, enabled = true, noteOnly = true),
+        initialNote = noteOf(name),
+        onDismiss = onDismiss,
+        onSaveNote = { note -> onSaveNote(name, note) },
+        onToggle = { },
+        onDelete = { },
+    )
+}
+
 
 @Composable
 private fun ModDialogBox(

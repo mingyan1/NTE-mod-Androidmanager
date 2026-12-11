@@ -107,7 +107,10 @@
     <string name="mod_import_running">正在导入…</string>
     <string name="mod_import_done">已导入 %1$d 个文件</string>
     <string name="mod_import_empty">压缩包里没有 pak/ucas/utoc 文件</string>
+    <string name="mod_import_broken">压缩包打不开，可能不是标准 zip 或已损坏</string>
     <string name="mod_import_failed">导入失败</string>
+    <string name="mod_import_duplicate">模组已存在</string>
+    <string name="mod_import_duplicate_all">模组已存在</string>
     <string name="mods_disabled_empty">没有未启用的模组</string>
     <string name="service_not_started_summary">请选择一种方式授权，用于访问游戏模组目录</string>
     <string name="mod_note_hint">给这个模组起个名字</string>
@@ -118,4 +121,5 @@
     <string name="about_qq_group">加入 QQ 群</string>
     <string name="qq_not_installed">没有找到 QQ，请先安装</string>
     <string name="import_need_auth">请先在服务页授予 Root 或 Shizuku 权限</string>
+    <string name="service_checking">正在检测…</string>
 </resources>

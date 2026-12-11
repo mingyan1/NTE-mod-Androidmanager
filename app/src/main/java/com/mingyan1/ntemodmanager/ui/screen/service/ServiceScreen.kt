@@ -1,6 +1,7 @@
 package com.mingyan1.ntemodmanager.ui.screen.service
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,10 +51,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.ui.LocalUiMode
 import com.mingyan1.ntemodmanager.ui.UiMode
+import com.mingyan1.ntemodmanager.ui.component.GlassBackButton
 import com.mingyan1.ntemodmanager.ui.navigation3.LocalNavigator
 import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
 import com.mingyan1.ntemodmanager.ui.util.BlurredBar
 import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceUiState
 import com.mingyan1.ntemodmanager.ui.viewmodel.ServiceViewModel
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
@@ -124,13 +127,12 @@ private fun ServiceScreenMiuix(
                     color = barColor,
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
-                        MiuixIconButton(onClick = onBack) {
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
+                        GlassBackButton(
+                            onClick = onBack,
+                            backdrop = backdrop,
+                            modifier = Modifier.padding(start = 6.dp),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
                     },
                 )
             }
@@ -138,62 +140,69 @@ private fun ServiceScreenMiuix(
         popupHost = { },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-            overscrollEffect = null,
-        ) {
-            item {
-                MiuixCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                    ArrowPreference(
-                        title = stringResource(R.string.auth_root),
-                        summary = stringResource(
-                            if (state.rootGranted) R.string.permission_granted else R.string.auth_not_granted
-                        ),
-                        startAction = {
-                            MiuixIcon(Icons.Default.Security, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        },
-                        endActions = {
-                            MiuixText(
-                                text = stringResource(
-                                    if (state.rootGranted) R.string.permission_granted else R.string.permission_grant_action
-                                ),
-                                color = if (state.rootGranted) MiuixTheme.colorScheme.primary
-                                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        },
-                        onClick = onRoot,
-                        holdDownState = false,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.auth_shizuku),
-                        summary = when {
-                            state.shizukuGranted -> stringResource(R.string.permission_granted)
-                            !state.shizukuInstalled -> stringResource(R.string.auth_shizuku_missing)
-                            else -> stringResource(R.string.auth_not_granted)
-                        },
-                        startAction = {
-                            MiuixIcon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        },
-                        endActions = {
-                            MiuixText(
-                                text = stringResource(
-                                    if (state.shizukuGranted) R.string.permission_granted else R.string.permission_grant_action
-                                ),
-                                color = if (state.shizukuGranted) MiuixTheme.colorScheme.primary
-                                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        },
-                        onClick = onShizuku,
-                        holdDownState = false,
-                    )
+        // 必须把 backdrop 挂到内容上，否则顶栏的玻璃返回键采样到的是空图层，
+        // 40% 的浅色底压上去会变成一块深灰圆饼。
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+                overscrollEffect = null,
+            ) {
+                item {
+                    MiuixCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                        ArrowPreference(
+                            title = stringResource(R.string.auth_root),
+                            summary = when {
+                                state.rootGranted -> stringResource(R.string.permission_granted)
+                                !state.checked -> stringResource(R.string.service_checking)
+                                else -> stringResource(R.string.auth_not_granted)
+                            },
+                            startAction = {
+                                MiuixIcon(Icons.Default.Security, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            },
+                            endActions = {
+                                MiuixText(
+                                    text = stringResource(
+                                        if (state.rootGranted) R.string.permission_granted else R.string.permission_grant_action
+                                    ),
+                                    color = if (state.rootGranted) MiuixTheme.colorScheme.primary
+                                    else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            },
+                            onClick = onRoot,
+                            holdDownState = false,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.auth_shizuku),
+                            summary = when {
+                                state.shizukuGranted -> stringResource(R.string.permission_granted)
+                                !state.checked -> stringResource(R.string.service_checking)
+                                !state.shizukuInstalled -> stringResource(R.string.auth_shizuku_missing)
+                                else -> stringResource(R.string.auth_not_granted)
+                            },
+                            startAction = {
+                                MiuixIcon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            },
+                            endActions = {
+                                MiuixText(
+                                    text = stringResource(
+                                        if (state.shizukuGranted) R.string.permission_granted else R.string.permission_grant_action
+                                    ),
+                                    color = if (state.shizukuGranted) MiuixTheme.colorScheme.primary
+                                    else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            },
+                            onClick = onShizuku,
+                            holdDownState = false,
+                        )
+                    }
                 }
             }
         }
@@ -208,6 +217,7 @@ private fun ServiceScreenMaterial(
     onBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     LaunchedEffect(Unit) {
         scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
     }
@@ -217,9 +227,11 @@ private fun ServiceScreenMaterial(
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.service_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
+                    GlassBackButton(
+                        onClick = onBack,
+                        backdrop = backdrop,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -235,6 +247,7 @@ private fun ServiceScreenMaterial(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(16.dp)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),

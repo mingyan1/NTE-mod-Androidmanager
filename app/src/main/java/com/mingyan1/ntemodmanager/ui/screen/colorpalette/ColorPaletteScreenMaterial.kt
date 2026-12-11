@@ -95,12 +95,16 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import com.mingyan1.ntemodmanager.R
+import com.mingyan1.ntemodmanager.ui.component.GlassBackButton
 import com.mingyan1.ntemodmanager.ui.component.bottombar.useNavigationRail
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedColumn
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedDropdownItem
 import com.mingyan1.ntemodmanager.ui.component.material.SegmentedSwitchItem
 import com.mingyan1.ntemodmanager.ui.component.material.TonalCard
 import com.mingyan1.ntemodmanager.ui.theme.ColorMode
+import com.mingyan1.ntemodmanager.ui.theme.LocalEnableBlur
+import com.mingyan1.ntemodmanager.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import com.mingyan1.ntemodmanager.ui.theme.keyColorOptions
 
 import androidx.compose.material.icons.filled.Settings
@@ -111,6 +115,7 @@ fun ColorPaletteScreenMaterial(
     actions: ColorPaletteScreenActions,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val uiState = state.uiState
     val currentColorMode = state.currentColorMode
     val currentKeyColor = uiState.keyColor
@@ -126,9 +131,11 @@ fun ColorPaletteScreenMaterial(
         topBar = {
             LargeFlexibleTopAppBar(
                 navigationIcon = {
-                    IconButton(
-                        onClick = actions.onBack
-                    ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
+                    GlassBackButton(
+                        onClick = actions.onBack,
+                        backdrop = backdrop,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 },
                 title = { Text(stringResource(R.string.settings_theme)) },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -148,6 +155,7 @@ fun ColorPaletteScreenMaterial(
             modifier = Modifier
                 .padding(paddingValues)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -462,23 +470,24 @@ private fun ThemePreviewCard(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         // 首页：服务状态细条 + 当前模式大卡片 + 信息卡片
+                        // 高度按主页真实比例 52 : 110 : 150 折算，总和不变
                         PreviewBlock(
                             color = colorScheme.secondaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(20.dp * blockScale)
+                                .height(21.dp * blockScale)
                         )
                         PreviewBlock(
                             color = colorScheme.secondaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(58.dp * blockScale)
+                                .height(45.dp * blockScale)
                         )
                         PreviewBlock(
                             color = colorScheme.surfaceContainerHighest,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp * blockScale)
+                                .height(62.dp * blockScale)
                         )
                     }
                 }
@@ -542,7 +551,7 @@ private fun PreviewBlock(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(color)
     )
 }

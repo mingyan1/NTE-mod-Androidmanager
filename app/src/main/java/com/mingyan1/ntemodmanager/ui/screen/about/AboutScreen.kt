@@ -2,7 +2,6 @@ package com.mingyan1.ntemodmanager.ui.screen.about
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -13,6 +12,7 @@ import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.ui.LocalUiMode
 import com.mingyan1.ntemodmanager.ui.UiMode
 import com.mingyan1.ntemodmanager.ui.navigation3.LocalNavigator
+import com.mingyan1.ntemodmanager.ui.util.AppToast
 
 @Composable
 fun AboutScreen() {
@@ -42,7 +42,7 @@ fun AboutScreen() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 runCatching { context.startActivity(intent) }.onFailure {
-                    Toast.makeText(context, R.string.qq_not_installed, Toast.LENGTH_SHORT).show()
+                    AppToast.show(context.getString(R.string.qq_not_installed))
                 }
             } else {
                 uriHandler.openUri(url)

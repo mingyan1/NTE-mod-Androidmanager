@@ -2,7 +2,6 @@ package com.mingyan1.ntemodmanager.ui.component.miuix
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +26,7 @@ import kotlinx.coroutines.withContext
 import com.mingyan1.ntemodmanager.BuildConfig
 import com.mingyan1.ntemodmanager.R
 import com.mingyan1.ntemodmanager.ui.component.dialog.LoadingDialogHandle
+import com.mingyan1.ntemodmanager.ui.util.AppToast
 import com.mingyan1.ntemodmanager.ui.util.getBugreportFile
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -61,7 +61,7 @@ fun SendLogDialog(
             }
             loadingDialog.hide()
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, logSavedText, Toast.LENGTH_SHORT).show()
+                AppToast.show(logSavedText)
             }
         }
     }

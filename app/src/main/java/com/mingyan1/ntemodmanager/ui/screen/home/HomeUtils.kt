@@ -1,8 +1,27 @@
 package com.mingyan1.ntemodmanager.ui.screen.home
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.pm.PackageInfoCompat
+import com.mingyan1.ntemodmanager.ui.theme.isInDarkTheme
+
+/** 服务状态卡片的配色，两套界面风格共用一套，避免风格之间颜色不一致。 */
+@Composable
+fun serviceStatusColors(running: Boolean): Pair<Color, Color> {
+    val dark = isInDarkTheme()
+    return when {
+        running && dark -> Color(0xFF16351F) to Color(0xFF6FDD8B)
+        running -> Color(0xFFDFFAE4) to Color(0xFF1B7F3B)
+        dark -> Color(0xFF3A1D1D) to Color(0xFFFF8A8A)
+        else -> Color(0xFFF8E2E2) to Color(0xFFF72727)
+    }
+}
+
+/** 授权大卡片的配色，同样两套风格共用，保证颜色完全一致。 */
+@Composable
+fun authCardColors(granted: Boolean): Pair<Color, Color> = serviceStatusColors(granted)
 
 @Immutable
 data class AppVersion(
